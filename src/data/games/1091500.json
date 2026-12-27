@@ -1,0 +1,147 @@
+{
+  "appId": 1091500,
+  "slug": "cyberpunk-2077",
+  "nameZh": "赛博朋克 2077",
+  "nameEn": "Cyberpunk 2077",
+  "aliases": ["CP2077", "2077", "赛博朋克", "往日之影", "Phantom Liberty", "终极版", "Ultimate Edition"],
+  "developer": "CD PROJEKT RED",
+  "publisher": "CD PROJEKT RED",
+  "releaseDate": "2020-12-09",
+  "shortSummary": "对比本体 +《往日之影》单买与「终极版」捆绑包（必须一并购买），避免已有本体时误找捆绑差价。",
+  "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1091500/4e88035f3a75e69e0ef2005fc611a7fafcb227e1/header_schinese.jpg?t=1794474878",
+  "imageAttribution": "Steam 公开商店头图（© CD PROJEKT RED）",
+  "storeUrl": "https://store.steampowered.com/app/1091500/?l=schinese",
+  "catalogVerifiedAt": "2026-12-26T16:20:00Z",
+  "supportedRegions": ["CN", "US"],
+  "baseEntitlementId": "app/1091500",
+  "highlightTag": "终极版为「必须一并购买」捆绑包",
+  "caveats": [
+    "《赛博朋克 2077：终极版》（bundle/32470）在 Steam 上标记为 m_bMustPurchaseAsSet: 1（必须一并购买）。尚未购买任何内容时享受额外 -8% 优惠；但如果你已拥有本体，Steam 不允许用该捆绑包补齐《往日之影》，只能直接单买 DLC。",
+    "「Bonus Content」与「REDmod」均为拥有本体后可免费领取的附加内容，无需付费。"
+  ],
+  "entitlements": [
+    {
+      "id": "app/1091500",
+      "appId": 1091500,
+      "nameZh": "赛博朋克 2077 游戏本体",
+      "nameEn": "Cyberpunk 2077",
+      "category": "base",
+      "shortDesc": "夜之城主线战役。",
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/1091500/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/2138330",
+      "appId": 2138330,
+      "nameZh": "往日之影（Phantom Liberty）",
+      "nameEn": "Phantom Liberty",
+      "category": "story",
+      "shortDesc": "狗镇谍战悬疑大型资料片。",
+      "parentAppId": 1091500,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/2138330/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/1495710",
+      "appId": 1495710,
+      "nameZh": "Bonus Content（原声/壁纸等免费附赠）",
+      "nameEn": "Cyberpunk 2077 Bonus Content",
+      "category": "audio_art",
+      "isFree": true,
+      "parentAppId": 1091500,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/1495710/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/2060310",
+      "appId": 2060310,
+      "nameZh": "REDmod（免费 Mod 工具）",
+      "nameEn": "Cyberpunk 2077 REDmod",
+      "category": "gameplay",
+      "isFree": true,
+      "parentAppId": 1091500,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/2060310/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    }
+  ],
+  "offers": [
+    {
+      "id": "sub/367653",
+      "entityKind": "sub",
+      "steamId": 367653,
+      "nameZh": "赛博朋克 2077 本体",
+      "nameEn": "Cyberpunk 2077",
+      "offerKind": "fixed",
+      "isEditionPreset": true,
+      "presetNote": "仅包含游戏本体，不含《往日之影》。",
+      "grants": [{ "entitlementId": "app/1091500", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=367653&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/app/1091500/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 8940, "initialPriceMinor": 29800, "discountPercent": 70, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=367653&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "特别促销！1 月 4 日截止", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 1799, "initialPriceMinor": 5999, "discountPercent": 70, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=367653&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/938169",
+      "entityKind": "sub",
+      "steamId": 938169,
+      "nameZh": "《赛博朋克 2077：往日之影》",
+      "nameEn": "Cyberpunk 2077: Phantom Liberty",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/2138330", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=938169&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/1091500"],
+      "storeUrl": "https://store.steampowered.com/app/2138330/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 8940, "initialPriceMinor": 14900, "discountPercent": 40, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=938169&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "特别促销！1 月 4 日截止", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 1799, "initialPriceMinor": 2999, "discountPercent": 40, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=938169&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "bundle/32470",
+      "entityKind": "bundle",
+      "steamId": 32470,
+      "nameZh": "《赛博朋克 2077：终极版》（必须一并购买）",
+      "nameEn": "Cyberpunk 2077: Ultimate Edition",
+      "offerKind": "together",
+      "isEditionPreset": true,
+      "presetNote": "含本体 + 《往日之影》。因 Steam 标记为「必须一并购买」，已拥有本体时无法再通过此捆绑包购买。",
+      "grants": [
+        { "entitlementId": "app/1091500", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/32470/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2138330", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/32470/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/bundle/32470/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 16450, "initialPriceMinor": 44700, "discountPercent": 63, "bundleDiscountPct": 8, "sourceUrl": "https://store.steampowered.com/bundle/32470/?cc=cn&l=schinese", "sourceLabel": "Steam 捆绑包 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "必须一并购买 · 额外 -8%", "purchasable": true, "conditionNote": "m_bMustPurchaseAsSet=1，已拥有本体则无法购买。" },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 3310, "initialPriceMinor": 8998, "discountPercent": 63, "bundleDiscountPct": 8, "sourceUrl": "https://store.steampowered.com/bundle/32470/?cc=us&l=english", "sourceLabel": "Steam 捆绑包 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "Must purchase together · -8%", "purchasable": true }
+      }
+    },
+    {
+      "id": "app/free-1495710",
+      "entityKind": "app",
+      "steamId": 1495710,
+      "nameZh": "Bonus Content（免费领取）",
+      "nameEn": "Bonus Content (Free)",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/1495710", "evidence": { "sourceUrl": "https://store.steampowered.com/app/1495710/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/1091500"],
+      "storeUrl": "https://store.steampowered.com/app/1495710/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 0, "initialPriceMinor": 0, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1495710&cc=cn&l=schinese", "sourceLabel": "Steam 免费 DLC", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 0, "initialPriceMinor": 0, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1495710&cc=us&l=english", "sourceLabel": "Steam Free DLC", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "app/free-2060310",
+      "entityKind": "app",
+      "steamId": 2060310,
+      "nameZh": "REDmod 工具（免费领取）",
+      "nameEn": "REDmod (Free)",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/2060310", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2060310/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/1091500"],
+      "storeUrl": "https://store.steampowered.com/app/2060310/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 0, "initialPriceMinor": 0, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2060310&cc=cn&l=schinese", "sourceLabel": "Steam 免费 DLC", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 0, "initialPriceMinor": 0, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2060310&cc=us&l=english", "sourceLabel": "Steam Free DLC", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true }
+      }
+    }
+  ]
+}

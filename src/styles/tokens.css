@@ -1,0 +1,118 @@
+/*
+ * TheWYJ · Steam 版本与 DLC 选购助手
+ * Design tokens locked strictly to VoltAgent/awesome-design-md
+ *   file: design-md/playstation/DESIGN.md
+ *   commit: 990a5dcc995de6690a4af28ad65c2cad0b2eb475
+ *   git blob: 247ec9c13a37f137cfe606496211094a6b37f1ae
+ *   license: MIT (LICENSE-VoltAgent.txt)
+ */
+
+:root {
+  /* === Colors: Brand & Accent === */
+  --color-primary: #0070d1;
+  --color-primary-pressed: #0064b7;
+  --color-primary-active: #004d8d;
+  --color-on-primary: #ffffff;
+  --color-link-light: #0064b7;
+  --color-link-dark: #53b1ff;
+
+  /* Commerce Orange — RESERVED EXCLUSIVELY for Steam store purchase CTAs */
+  --color-commerce: #d53b00;
+  --color-commerce-pressed: #aa2f00;
+  --color-commerce-link-base: #d63d00;
+  --color-on-commerce: #ffffff;
+
+  /* === Colors: Surfaces === */
+  --color-canvas-light: #ffffff;
+  --color-surface-soft: #f3f3f3;
+  --color-surface-card: #f5f7fa;
+  --color-surface-filter: rgba(245, 247, 250, 0.3);
+  --color-canvas-dark: #000000;
+  --color-surface-dark-elevated: #121314;
+  --color-surface-dark-card: #181818;
+  --color-charcoal: #1f2024;
+
+  /* === Colors: Hairlines & Dividers === */
+  --color-hairline-light: #f3f3f3;
+  --color-hairline-dark: rgba(229, 229, 229, 0.2);
+
+  /* === Colors: Text === */
+  --color-ink: #000000;
+  --color-ink-deep: #121314;
+  --color-ink-elevated: #181818;
+  --color-body-light: rgba(0, 0, 0, 0.6);
+  --color-mute-light: #6b6b6b;
+  --color-ash-light: #cccccc;
+  --color-on-dark: #ffffff;
+  --color-body-dark: rgba(255, 255, 255, 0.7);
+  --color-on-dark-mute: #cccccc;
+  --color-mute-dark: rgba(229, 229, 229, 0.55);
+
+  /* === Colors: Semantic === */
+  --color-warning: #c81b3a;
+
+  /* === Typography === */
+  /* No proprietary SST license — clean Helvetica/Arial + CJK system fallback */
+  --font-sans: Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+
+  --text-display-xl: 54px;
+  --text-display-lg: 44px;
+  --text-display-md: 35px;
+  --text-heading-xl: 28px;
+  --text-heading-lg: 22px;
+  --text-heading-md: 18px;
+  --text-body-md: 18px;
+  --text-body-strong: 18px;
+  --text-body-sm: 16px;
+  --text-caption-md: 14px;
+  --text-caption-sm: 12px;
+  --text-button-lg: 18px;
+  --text-button-md: 14px;
+
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --lh-display: 1.25;
+  --lh-body: 1.5;
+  --lh-tight: 1;
+
+  --ls-display-xl: -0.1px;
+  --ls-display-lg: 0.1px;
+  --ls-heading: 0.1px;
+  --ls-body-md: 0.1px;
+  --ls-body-strong: 0.4px;
+  --ls-button-lg: 0.45px;
+  --ls-button-md: 0.324px;
+
+  /* === Border Radius === */
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* === Spacing === */
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-xxl: 48px;
+  --space-section: 96px;
+
+  /* === Layout & Chrome === */
+  --container-max: 1280px;
+  --nav-height: 48px;
+  --subnav-height: 40px;
+  --btn-height: 48px;
+  --input-height: 48px;
+  --search-height: 56px;
+  --touch-min: 44px;
+
+  /* === Elevation (flat resting cards; active shadow only on press) === */
+  --shadow-active: 0 4px 12px rgba(0, 0, 0, 0.16);
+}

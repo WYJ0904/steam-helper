@@ -1,0 +1,71 @@
+{
+  "appId": 0,
+  "slug": "example-game-slug",
+  "nameZh": "中文游戏名",
+  "nameEn": "English Game Title",
+  "aliases": ["别名1", "英文简称"],
+  "developer": "开发商",
+  "publisher": "发行商",
+  "releaseDate": "2026-01-01",
+  "shortSummary": "一句话概括版本结构与常见买重风险。",
+  "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/0/header.jpg",
+  "imageAttribution": "Steam 公开商店头图（© 发行商）",
+  "storeUrl": "https://store.steampowered.com/app/0/?l=schinese",
+  "catalogVerifiedAt": "2026-12-27T00:00:00Z",
+  "supportedRegions": ["CN"],
+  "baseEntitlementId": "app/0",
+  "caveats": ["写明需要 Steam 结算页再次核实的版本或捆绑规则。"],
+  "entitlements": [
+    {
+      "id": "app/0",
+      "appId": 0,
+      "nameZh": "游戏本体",
+      "nameEn": "Base Game",
+      "category": "base",
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/app/0/?l=schinese",
+        "sourceLabel": "Steam 商店页",
+        "region": "ALL",
+        "verifiedAt": "2026-12-27T00:00:00Z",
+        "humanVerified": false
+      }
+    }
+  ],
+  "offers": [
+    {
+      "id": "sub/0",
+      "entityKind": "sub",
+      "steamId": 0,
+      "nameZh": "标准版",
+      "nameEn": "Standard Edition",
+      "offerKind": "fixed",
+      "isEditionPreset": true,
+      "grants": [
+        {
+          "entitlementId": "app/0",
+          "evidence": {
+            "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=0&cc=cn&l=schinese",
+            "sourceLabel": "Steam packagedetails",
+            "region": "ALL",
+            "verifiedAt": "2026-12-27T00:00:00Z",
+            "humanVerified": false
+          }
+        }
+      ],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/app/0/?l=schinese",
+      "prices": {
+        "CN": {
+          "region": "CN",
+          "currency": "CNY",
+          "priceMinor": null,
+          "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=0&cc=cn&l=schinese",
+          "sourceLabel": "Steam 商店 CN",
+          "fetchedAt": "2026-12-27T00:00:00Z",
+          "validUntil": "2027-01-10T00:00:00Z",
+          "purchasable": true
+        }
+      }
+    }
+  ]
+}

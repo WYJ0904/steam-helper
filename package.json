@@ -1,0 +1,36 @@
+{
+  "name": "steam-thewyj-uk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build:client": "vite build",
+    "build:ssr": "vite build --ssr src/entry-server.tsx --outDir dist-ssr",
+    "build:solver": "tsc -p tsconfig.solver.json",
+    "build": "npm run validate:data && npm run build:client && npm run build:ssr && node scripts/prerender.mjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json --noEmit",
+    "validate:data": "node scripts/validate-catalog.mjs",
+    "refresh:steam": "node scripts/refresh-steam.mjs",
+    "test:qa": "npm run build:solver && node qa/check.mjs ./qa/adapter.mjs",
+    "test:unit": "npm run build:solver && node --test qa/solver.test.mjs qa/solver.v11.test.mjs qa/v12.test.mjs qa/v13.test.mjs qa/v131.test.mjs qa/v132.test.mjs qa/store-accuracy.test.mjs qa/audit-p1.test.mjs qa/audit-p2.test.mjs qa/audit-round2.test.mjs qa/migrations.test.mjs qa/solver-oracle-10k.test.mjs qa/search.test.mjs qa/defensive.test.mjs qa/audit.test.mjs qa/solver-perf.test.mjs qa/inventory.test.mjs qa/history.test.mjs qa/cart.test.mjs qa/regions.test.mjs",
+    "audit:cache": "node scripts/audit-cache-100.mjs",
+    "test:e2e": "node qa/e2e.mjs",
+    "test": "npm run typecheck && npm run validate:data && npm run test:qa && npm run test:unit",
+    "preview:worker": "wrangler dev --local --port 8788 --var PREVIEW_MODE:true",
+    "deploy:dry": "wrangler deploy --dry-run"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250401.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0"
+  }
+}

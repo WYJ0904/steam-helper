@@ -1,0 +1,279 @@
+{
+  "appId": 1196590,
+  "slug": "resident-evil-village",
+  "nameZh": "生化危机8：村庄",
+  "nameEn": "Resident Evil Village",
+  "aliases": ["RE8", "Village", "生化8", "村庄", "萝丝魅影", "温特斯家的传续", "Winters Expansion", "Shadow of Rose"],
+  "developer": "Capcom Co., Ltd.",
+  "publisher": "Capcom Co., Ltd.",
+  "releaseDate": "2021-05-06",
+  "shortSummary": "拆解「温特斯家的传续」包含的萝丝魅影剧情与第三人称模式，对比标准版、黄金版及 7+8 黄金合集。",
+  "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1196590/header.jpg?t=1776927117",
+  "imageAttribution": "Steam 公开商店头图（© Capcom Co., Ltd.）",
+  "storeUrl": "https://store.steampowered.com/app/1196590/?l=schinese",
+  "catalogVerifiedAt": "2026-12-26T16:20:00Z",
+  "supportedRegions": ["CN", "US"],
+  "baseEntitlementId": "app/1196590",
+  "highlightTag": "萝丝魅影不可拆卖，仅在温特斯家的传续中",
+  "caveats": [
+    "「萝丝魅影」剧情没有独立的单独购买商品，必须通过「温特斯家的传续」（app/1731080）或黄金版（sub/1246748）获取；购买时会自动附带第三人称视角与佣兵模式追加内容。",
+    "Steam packagedetails API 对黄金版（sub/1246748）仅返回本体 AppID；已根据 Steam 商店页面官方说明人工核验其包含本体、「温特斯家的传续」与「痛苦追忆包」。",
+    "「痛苦追忆包」包含的部分难度解锁内容若已通过游戏内条件达成则不再额外生效。"
+  ],
+  "entitlements": [
+    {
+      "id": "app/1196590",
+      "appId": 1196590,
+      "nameZh": "Resident Evil Village 游戏本体",
+      "nameEn": "Resident Evil Village",
+      "category": "base",
+      "shortDesc": "伊森·温特斯村庄主线故事。",
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/1196590/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/1731080",
+      "appId": 1731080,
+      "nameZh": "温特斯家的传续（含萝丝魅影剧情 / 第三人称 / 佣兵追加）",
+      "nameEn": "Winters' Expansion",
+      "category": "story",
+      "shortDesc": "三合一不可拆售扩展：萝丝魅影剧情、本体第三人称视角、佣兵模式追加命令。",
+      "parentAppId": 1196590,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/1731080/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true, "note": "商店明确列出包含 3 大内容，无独立拆分商品" }
+    },
+    {
+      "id": "app/1456360",
+      "appId": 1456360,
+      "nameZh": "痛苦追忆包",
+      "nameEn": "Trauma Pack",
+      "category": "gameplay",
+      "shortDesc": "含武士之刃武器、滤镜、存档处特别音乐与武器饰品等。",
+      "parentAppId": 1196590,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/1456360/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/1731081",
+      "appId": 1731081,
+      "nameZh": "Street Wolf 服装（萝丝外观）",
+      "nameEn": "Street Wolf Outfit",
+      "category": "cosmetic",
+      "parentAppId": 1196590,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/1731081/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/1456362",
+      "appId": 1456362,
+      "nameZh": "武器饰品「浣熊先生」",
+      "nameEn": "Mr. Raccoon Weapon Charm",
+      "category": "cosmetic",
+      "parentAppId": 1196590,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/1456362/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/1456361",
+      "appId": 1456361,
+      "nameZh": "奖励内容商店全品兑换券",
+      "nameEn": "Extra Content Shop All Access Voucher",
+      "category": "consumable",
+      "shortDesc": "提前解锁原本通关后可换取的奖励内容。",
+      "parentAppId": 1196590,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/1456361/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/1456363",
+      "appId": 1456363,
+      "nameZh": "求生物资包",
+      "nameEn": "Survival Resources Pack",
+      "category": "consumable",
+      "shortDesc": "游戏内弹药与急救药消耗补给。",
+      "parentAppId": 1196590,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/1456363/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/1608280",
+      "appId": 1608280,
+      "nameZh": "原声音乐集 Original Soundtrack",
+      "nameEn": "Resident Evil Village Original Soundtrack",
+      "category": "audio_art",
+      "parentAppId": 1196590,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/1608280/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/418370",
+      "appId": 418370,
+      "nameZh": "生化危机7 黄金版（其他游戏）",
+      "nameEn": "Resident Evil 7 Biohazard",
+      "category": "base",
+      "isCrossGame": true,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/sub/1252652/", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    }
+  ],
+  "offers": [
+    {
+      "id": "sub/1246744",
+      "entityKind": "sub",
+      "steamId": 1246744,
+      "nameZh": "Resident Evil Village 标准版",
+      "nameEn": "Resident Evil Village",
+      "offerKind": "fixed",
+      "isEditionPreset": true,
+      "presetNote": "仅包含游戏本体，不含「温特斯家的传续」与「痛苦追忆包」。",
+      "grants": [{ "entitlementId": "app/1196590", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1246744&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/app/1196590/?l=schinese",
+      "purchaseNote": "请在游戏商店页选择第一项「Resident Evil Village」。",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 4950, "initialPriceMinor": 19800, "discountPercent": 75, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1246744&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "特别促销！1 月 4 日截止", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 999, "initialPriceMinor": 3999, "discountPercent": 75, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1246744&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/764681",
+      "entityKind": "sub",
+      "steamId": 764681,
+      "nameZh": "温特斯家的传续（含萝丝魅影）",
+      "nameEn": "Winters' Expansion",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/1731080", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=764681&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/1196590"],
+      "storeUrl": "https://store.steampowered.com/app/1731080/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 4900, "initialPriceMinor": 9800, "discountPercent": 50, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=764681&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "特别促销！1 月 4 日截止", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 999, "initialPriceMinor": 1999, "discountPercent": 50, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=764681&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/1246748",
+      "entityKind": "sub",
+      "steamId": 1246748,
+      "nameZh": "Resident Evil Village 黄金版（Gold Edition）",
+      "nameEn": "Resident Evil Village Gold Edition",
+      "offerKind": "fixed",
+      "isEditionPreset": true,
+      "presetNote": "含本体 + 「温特斯家的传续」（萝丝魅影剧情/第三人称/佣兵）+ 「痛苦追忆包」。不含 Street Wolf 服装、原声带和兑换券。",
+      "warnsOnPartialOwned": true,
+      "grants": [
+        { "entitlementId": "app/1196590", "evidence": { "sourceUrl": "https://store.steampowered.com/app/1196590/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/1731080", "evidence": { "sourceUrl": "https://store.steampowered.com/app/1196590/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true, "note": "packagedetails API 仅列出本体，商店正文明确包含温特斯家的传续" } },
+        { "entitlementId": "app/1456360", "evidence": { "sourceUrl": "https://store.steampowered.com/app/1196590/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/app/1196590/?l=schinese",
+      "purchaseNote": "请在游戏商店页选择「Resident Evil Village Gold Edition」（sub/1246748）。",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 7440, "initialPriceMinor": 24800, "discountPercent": 70, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1246748&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "特别促销！1 月 4 日截止", "purchasable": true, "conditionNote": "固定价程序包，已拥有本体也不会扣减。" },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 1499, "initialPriceMinor": 4999, "discountPercent": 70, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1246748&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/512699",
+      "entityKind": "sub",
+      "steamId": 512699,
+      "nameZh": "痛苦追忆包",
+      "nameEn": "Trauma Pack",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/1456360", "evidence": { "sourceUrl": "https://store.steampowered.com/app/1456360/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/1196590"],
+      "storeUrl": "https://store.steampowered.com/app/1456360/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 5100, "initialPriceMinor": 6800, "discountPercent": 25, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1456360&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 974, "initialPriceMinor": 1299, "discountPercent": 25, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=512699&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/619998",
+      "entityKind": "sub",
+      "steamId": 619998,
+      "nameZh": "Street Wolf 服装",
+      "nameEn": "Street Wolf Outfit",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/1731081", "evidence": { "sourceUrl": "https://store.steampowered.com/app/1731081/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/1196590"],
+      "storeUrl": "https://store.steampowered.com/app/1731081/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 1125, "initialPriceMinor": 1500, "discountPercent": 25, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1731081&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 224, "initialPriceMinor": 299, "discountPercent": 25, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=619998&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/512702",
+      "entityKind": "sub",
+      "steamId": 512702,
+      "nameZh": "奖励内容商店全品兑换券",
+      "nameEn": "Extra Content Shop All Access Voucher",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/1456361", "evidence": { "sourceUrl": "https://store.steampowered.com/app/1456361/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/1196590"],
+      "storeUrl": "https://store.steampowered.com/app/1456361/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 1000, "initialPriceMinor": 2500, "discountPercent": 60, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1456361&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 199, "initialPriceMinor": 499, "discountPercent": 60, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=512702&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/570405",
+      "entityKind": "sub",
+      "steamId": 570405,
+      "nameZh": "原声音乐集 Original Soundtrack",
+      "nameEn": "Original Soundtrack",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/1608280", "evidence": { "sourceUrl": "https://store.steampowered.com/app/1608280/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/app/1608280/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 12500, "initialPriceMinor": 12500, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1608280&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 1899, "initialPriceMinor": 1899, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=570405&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/594482",
+      "entityKind": "sub",
+      "steamId": 594482,
+      "nameZh": "武器饰品「浣熊先生」",
+      "nameEn": "Mr. Raccoon Weapon Charm",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/1456362", "evidence": { "sourceUrl": "https://store.steampowered.com/app/1456362/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/1196590"],
+      "storeUrl": "https://store.steampowered.com/app/1456362/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 600, "initialPriceMinor": 600, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1456362&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 99, "initialPriceMinor": 99, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=594482&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/594483",
+      "entityKind": "sub",
+      "steamId": 594483,
+      "nameZh": "求生物资包",
+      "nameEn": "Survival Resources Pack",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/1456363", "evidence": { "sourceUrl": "https://store.steampowered.com/app/1456363/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/1196590"],
+      "storeUrl": "https://store.steampowered.com/app/1456363/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 600, "initialPriceMinor": 600, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=1456363&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 99, "initialPriceMinor": 99, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=594483&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/1252652",
+      "entityKind": "sub",
+      "steamId": 1252652,
+      "nameZh": "生化危机7 黄金版 + 村庄 黄金版合集",
+      "nameEn": "Resident Evil 7 Gold Edition & Village Gold Edition",
+      "offerKind": "fixed",
+      "warnsOnPartialOwned": true,
+      "grants": [
+        { "entitlementId": "app/1196590", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1252652&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/1731080", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1252652&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/1456360", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1252652&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/418370", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1252652&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/sub/1252652/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 9834, "initialPriceMinor": 29800, "discountPercent": 67, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1252652&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true, "conditionNote": "含 RE7 黄金版全套（跨游戏）。" },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 1979, "initialPriceMinor": 5999, "discountPercent": 67, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1252652&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    }
+  ]
+}

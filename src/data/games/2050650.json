@@ -1,0 +1,639 @@
+{
+  "appId": 2050650,
+  "slug": "resident-evil-4",
+  "nameZh": "生化危机4 重制版",
+  "nameEn": "Resident Evil 4",
+  "aliases": ["RE4", "RE4R", "Biohazard 4", "生化4", "逆命殊途", "Separate Ways", "艾达"],
+  "developer": "Capcom Co., Ltd.",
+  "publisher": "Capcom Co., Ltd.",
+  "releaseDate": "2023-03-23",
+  "shortSummary": "对比标准版、黄金版（含《逆命殊途》与额外内容扩展包）、单买艾达剧情以及扩展包的真实差价。",
+  "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2050650/header.jpg?t=1772502922",
+  "imageAttribution": "Steam 公开商店头图（© Capcom Co., Ltd.）",
+  "storeUrl": "https://store.steampowered.com/app/2050650/?l=schinese",
+  "catalogVerifiedAt": "2026-12-26T16:20:00Z",
+  "supportedRegions": ["CN", "US"],
+  "baseEntitlementId": "app/2050650",
+  "highlightTag": "黄金版与单买逆命殊途价差明显",
+  "caveats": [
+    "「额外内容扩展包」（bundle/31394）只含 9 项服装、武器、藏宝图与滤镜，不包含艾达剧情《逆命殊途》。",
+    "Steam packagedetails API 对黄金版（sub/994065）仅返回本体 AppID；已根据 Steam 商店页面官方说明人工核验其包含《逆命殊途》与「额外内容扩展包」。",
+    "已拥有本体时再买固定价黄金版不会获得第二份本体，但若你想补齐《逆命殊途》加全部额外内容，当前促销下黄金版总价可能低于分别单买，下单前请以 Steam 结算页提示为准。",
+    "武器高级改造券（共 11 个消耗品条目，如 2109316–2197328）属可重复消耗加速道具，仅录入 1 项示例，「完整剧情」和「全部可玩」均不会默认推荐。"
+  ],
+  "entitlements": [
+    {
+      "id": "app/2050650",
+      "appId": 2050650,
+      "nameZh": "Resident Evil 4 游戏本体",
+      "nameEn": "Resident Evil 4",
+      "category": "base",
+      "shortDesc": "里昂营救阿什莉主线战役。",
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/app/2050650/?l=schinese",
+        "sourceLabel": "Steam 商店页",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109300",
+      "appId": 2109300,
+      "nameZh": "逆命殊途（Separate Ways）",
+      "nameEn": "Separate Ways",
+      "category": "story",
+      "shortDesc": "以艾达·王为主角的独立剧情扩展。",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/app/2109300/?l=schinese",
+        "sourceLabel": "Steam 商店页",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109315",
+      "appId": 2109315,
+      "nameZh": "佣兵模式",
+      "nameEn": "The Mercenaries",
+      "category": "gameplay",
+      "shortDesc": "免费附属限时挑战模式（需先拥有本体）。",
+      "isFree": true,
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/app/2109315/?l=schinese",
+        "sourceLabel": "Steam 商店页",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109301",
+      "appId": 2109301,
+      "nameZh": "扩展藏宝图",
+      "nameEn": "Treasure Map: Expansion",
+      "category": "gameplay",
+      "shortDesc": "追加额外宝藏与宝石位置。",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese",
+        "sourceLabel": "额外内容扩展包",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109308",
+      "appId": 2109308,
+      "nameZh": "豪华武器：Sentinel Nine",
+      "nameEn": "Deluxe Weapon: Sentinel Nine",
+      "category": "gameplay",
+      "shortDesc": "追加手枪武器。",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese",
+        "sourceLabel": "额外内容扩展包",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109309",
+      "appId": 2109309,
+      "nameZh": "豪华武器：碎颅者",
+      "nameEn": "Deluxe Weapon: Skull Shaker",
+      "category": "gameplay",
+      "shortDesc": "追加霰弹枪武器。",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese",
+        "sourceLabel": "额外内容扩展包",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109303",
+      "appId": 2109303,
+      "nameZh": "里昂 / 阿什莉服装：街头装",
+      "nameEn": "Leon & Ashley Costumes: Casual",
+      "category": "cosmetic",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese",
+        "sourceLabel": "额外内容扩展包",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109304",
+      "appId": 2109304,
+      "nameZh": "里昂 / 阿什莉服装：浪漫主义",
+      "nameEn": "Leon & Ashley Costumes: Romantic",
+      "category": "cosmetic",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese",
+        "sourceLabel": "额外内容扩展包",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109305",
+      "appId": 2109305,
+      "nameZh": "里昂服装 & 滤镜：英雄",
+      "nameEn": "Leon Costume & Filter: Hero",
+      "category": "cosmetic",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese",
+        "sourceLabel": "额外内容扩展包",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109306",
+      "appId": 2109306,
+      "nameZh": "里昂服装 & 滤镜：恶棍",
+      "nameEn": "Leon Costume & Filter: Villain",
+      "category": "cosmetic",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese",
+        "sourceLabel": "额外内容扩展包",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109307",
+      "appId": 2109307,
+      "nameZh": "原作版本音效替换",
+      "nameEn": "Original Ver. Soundtrack Swap",
+      "category": "audio_art",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese",
+        "sourceLabel": "额外内容扩展包",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109310",
+      "appId": 2109310,
+      "nameZh": "里昂配饰：运动墨镜",
+      "nameEn": "Leon Accessory: Sunglasses (Sporty)",
+      "category": "cosmetic",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese",
+        "sourceLabel": "额外内容扩展包",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109311",
+      "appId": 2109311,
+      "nameZh": "金色手提箱",
+      "nameEn": "Attaché Case: 'Gold'",
+      "category": "cosmetic",
+      "shortDesc": "外观与游戏内掉落效果加成（不包含在黄金版中）。",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/app/2109311/?l=schinese",
+        "sourceLabel": "Steam 商店页",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109312",
+      "appId": 2109312,
+      "nameZh": "经典手提箱",
+      "nameEn": "Attaché Case: 'Classic'",
+      "category": "cosmetic",
+      "shortDesc": "外观与游戏内掉落效果加成（不包含在黄金版中）。",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/app/2109312/?l=schinese",
+        "sourceLabel": "Steam 商店页",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109313",
+      "appId": 2109313,
+      "nameZh": "挂件：手枪弹药",
+      "nameEn": "Charm: 'Handgun Ammo'",
+      "category": "cosmetic",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/app/2109313/?l=schinese",
+        "sourceLabel": "Steam 商店页",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109314",
+      "appId": 2109314,
+      "nameZh": "挂件：绿色草药",
+      "nameEn": "Charm: 'Green Herb'",
+      "category": "cosmetic",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/app/2109314/?l=schinese",
+        "sourceLabel": "Steam 商店页",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2593600",
+      "appId": 2593600,
+      "nameZh": "原声音乐集 Original Soundtrack",
+      "nameEn": "Resident Evil 4 Original Soundtrack",
+      "category": "audio_art",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/app/2593600/?l=schinese",
+        "sourceLabel": "Steam 商店页",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/2109316",
+      "appId": 2109316,
+      "nameZh": "武器高级改造券 x1 (A)",
+      "nameEn": "Weapon Exclusive Upgrade Ticket x1 (A)",
+      "category": "consumable",
+      "shortDesc": "加速解锁武器限定改造的消耗券（示例条目，商店另有 B–F 及多张套包）。",
+      "parentAppId": 2050650,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/app/2109316/?l=schinese",
+        "sourceLabel": "Steam 商店页",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/883710",
+      "appId": 883710,
+      "nameZh": "生化危机2 重制版（其他游戏）",
+      "nameEn": "Resident Evil 2",
+      "category": "base",
+      "isCrossGame": true,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/sub/1142889/",
+        "sourceLabel": "Steam API packagedetails",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    },
+    {
+      "id": "app/952060",
+      "appId": 952060,
+      "nameZh": "生化危机3 重制版（其他游戏）",
+      "nameEn": "Resident Evil 3",
+      "category": "base",
+      "isCrossGame": true,
+      "evidence": {
+        "sourceUrl": "https://store.steampowered.com/sub/1142889/",
+        "sourceLabel": "Steam API packagedetails",
+        "region": "ALL",
+        "verifiedAt": "2026-12-26T16:20:00Z",
+        "humanVerified": true
+      }
+    }
+  ],
+  "offers": [
+    {
+      "id": "sub/794618",
+      "entityKind": "sub",
+      "steamId": 794618,
+      "nameZh": "Resident Evil 4 标准版",
+      "nameEn": "Resident Evil 4",
+      "offerKind": "fixed",
+      "isEditionPreset": true,
+      "presetNote": "仅包含游戏本体，不含《逆命殊途》与额外内容扩展包。",
+      "grants": [
+        { "entitlementId": "app/2050650", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=794618&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/app/2050650/?l=schinese",
+      "purchaseNote": "请在游戏商店页选择第一项「Resident Evil 4」。",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 4950, "initialPriceMinor": 19800, "discountPercent": 75, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=794618&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "特别促销！1 月 4 日截止", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 999, "initialPriceMinor": 3999, "discountPercent": 75, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=794618&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "Special Promotion ends Jan 4", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/931349",
+      "entityKind": "sub",
+      "steamId": 931349,
+      "nameZh": "Resident Evil 4 逆命殊途",
+      "nameEn": "Resident Evil 4 - Separate Ways",
+      "offerKind": "fixed",
+      "grants": [
+        { "entitlementId": "app/2109300", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=931349&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": ["app/2050650"],
+      "storeUrl": "https://store.steampowered.com/app/2109300/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 5000, "initialPriceMinor": 5000, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=931349&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 999, "initialPriceMinor": 999, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=931349&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/994065",
+      "entityKind": "sub",
+      "steamId": 994065,
+      "nameZh": "Resident Evil 4 黄金版（Gold Edition）",
+      "nameEn": "Resident Evil 4 Gold Edition",
+      "offerKind": "fixed",
+      "isEditionPreset": true,
+      "presetNote": "含本体 + 《逆命殊途》+ 「额外内容扩展包」（9 项服装/武器/藏宝图/滤镜）。不含手提箱、挂件、原声带和升级券。",
+      "warnsOnPartialOwned": true,
+      "grants": [
+        { "entitlementId": "app/2050650", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2050650/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109300", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2050650/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true, "note": "packagedetails API 仅列出本体，商店页正文明确包含逆命殊途" } },
+        { "entitlementId": "app/2109301", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2050650/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109303", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2050650/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109304", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2050650/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109305", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2050650/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109306", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2050650/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109307", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2050650/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109308", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2050650/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109309", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2050650/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109310", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2050650/?l=schinese", "sourceLabel": "Steam 黄金版官方说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/app/2050650/?l=schinese",
+      "purchaseNote": "请在游戏商店页选择「Resident Evil 4 Gold Edition」（sub/994065）。若已拥有本体，不会额外赠送本体副本。",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 7440, "initialPriceMinor": 24800, "discountPercent": 70, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=994065&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "特别促销！1 月 4 日截止", "purchasable": true, "conditionNote": "固定价程序包，不会因已拥有本体而扣减。" },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 1499, "initialPriceMinor": 4999, "discountPercent": 70, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=994065&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "Special Promotion ends Jan 4", "purchasable": true, "conditionNote": "Fixed package; does not deduct already-owned base game." }
+      }
+    },
+    {
+      "id": "bundle/31394",
+      "entityKind": "bundle",
+      "steamId": 31394,
+      "nameZh": "Resident Evil 4 额外内容扩展包",
+      "nameEn": "Resident Evil 4 Extra DLC Pack",
+      "offerKind": "complete",
+      "grants": [
+        { "entitlementId": "app/2109301", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109303", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109304", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109305", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109306", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109307", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109308", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109309", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109310", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/31394/?l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": ["app/2050650"],
+      "storeUrl": "https://store.steampowered.com/bundle/31394/?l=schinese",
+      "prices": {
+        "CN": {
+          "region": "CN", "currency": "CNY", "priceMinor": 7838, "initialPriceMinor": 13400, "discountPercent": 42, "bundleDiscountPct": 22,
+          "sourceUrl": "https://store.steampowered.com/bundle/31394/?cc=cn&l=schinese", "sourceLabel": "Steam 捆绑包 CN",
+          "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z",
+          "promoLabel": "集齐一套 · 额外 -22%", "purchasable": true, "isEstimated": true,
+          "conditionNote": "按你未拥有的子项折后价汇总计算；不含《逆命殊途》。",
+          "completeItems": [
+            { "packageId": 754273, "entitlementIds": ["app/2109301"], "basePriceMinor": 2000, "finalPriceMinor": 1500, "priceMinor": 1170 },
+            { "packageId": 754279, "entitlementIds": ["app/2109303"], "basePriceMinor": 2000, "finalPriceMinor": 1500, "priceMinor": 1170 },
+            { "packageId": 754282, "entitlementIds": ["app/2109304"], "basePriceMinor": 2000, "finalPriceMinor": 1500, "priceMinor": 1170 },
+            { "packageId": 754285, "entitlementIds": ["app/2109305"], "basePriceMinor": 1500, "finalPriceMinor": 1125, "priceMinor": 877 },
+            { "packageId": 754288, "entitlementIds": ["app/2109306"], "basePriceMinor": 1500, "finalPriceMinor": 1125, "priceMinor": 877 },
+            { "packageId": 754291, "entitlementIds": ["app/2109307"], "basePriceMinor": 1800, "finalPriceMinor": 1350, "priceMinor": 1053 },
+            { "packageId": 754294, "entitlementIds": ["app/2109308"], "basePriceMinor": 1000, "finalPriceMinor": 750, "priceMinor": 585 },
+            { "packageId": 754297, "entitlementIds": ["app/2109309"], "basePriceMinor": 1000, "finalPriceMinor": 750, "priceMinor": 585 },
+            { "packageId": 754300, "entitlementIds": ["app/2109310"], "basePriceMinor": 600, "finalPriceMinor": 450, "priceMinor": 351 }
+          ]
+        },
+        "US": {
+          "region": "US", "currency": "USD", "priceMinor": 1514, "initialPriceMinor": 2591, "discountPercent": 42, "bundleDiscountPct": 22,
+          "sourceUrl": "https://store.steampowered.com/bundle/31394/?cc=us&l=english", "sourceLabel": "Steam 捆绑包 US",
+          "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z",
+          "promoLabel": "Complete Your Collection · -22%", "purchasable": true, "isEstimated": true,
+          "conditionNote": "Dynamic per-item bundle pricing; excludes Separate Ways.",
+          "completeItems": [
+            { "packageId": 754273, "entitlementIds": ["app/2109301"], "basePriceMinor": 399, "finalPriceMinor": 299, "priceMinor": 233 },
+            { "packageId": 754279, "entitlementIds": ["app/2109303"], "basePriceMinor": 399, "finalPriceMinor": 299, "priceMinor": 233 },
+            { "packageId": 754282, "entitlementIds": ["app/2109304"], "basePriceMinor": 399, "finalPriceMinor": 299, "priceMinor": 233 },
+            { "packageId": 754285, "entitlementIds": ["app/2109305"], "basePriceMinor": 299, "finalPriceMinor": 224, "priceMinor": 175 },
+            { "packageId": 754288, "entitlementIds": ["app/2109306"], "basePriceMinor": 299, "finalPriceMinor": 224, "priceMinor": 175 },
+            { "packageId": 754291, "entitlementIds": ["app/2109307"], "basePriceMinor": 299, "finalPriceMinor": 224, "priceMinor": 175 },
+            { "packageId": 754294, "entitlementIds": ["app/2109308"], "basePriceMinor": 199, "finalPriceMinor": 149, "priceMinor": 116 },
+            { "packageId": 754297, "entitlementIds": ["app/2109309"], "basePriceMinor": 199, "finalPriceMinor": 149, "priceMinor": 116 },
+            { "packageId": 754300, "entitlementIds": ["app/2109310"], "basePriceMinor": 99, "finalPriceMinor": 74, "priceMinor": 58 }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sub/free-2109315",
+      "entityKind": "app",
+      "steamId": 2109315,
+      "nameZh": "Resident Evil 4 佣兵模式（免费）",
+      "nameEn": "The Mercenaries (Free)",
+      "offerKind": "fixed",
+      "grants": [
+        { "entitlementId": "app/2109315", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2109315/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": ["app/2050650"],
+      "storeUrl": "https://store.steampowered.com/app/2109315/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 0, "initialPriceMinor": 0, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2109315&cc=cn&l=schinese", "sourceLabel": "Steam 免费 DLC", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 0, "initialPriceMinor": 0, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2109315&cc=us&l=english", "sourceLabel": "Steam Free DLC", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/754273",
+      "entityKind": "sub",
+      "steamId": 754273,
+      "nameZh": "扩展藏宝图",
+      "nameEn": "Treasure Map: Expansion",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/2109301", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2109301/?l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/2050650"],
+      "storeUrl": "https://store.steampowered.com/app/2109301/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 1500, "initialPriceMinor": 2000, "discountPercent": 25, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=754273&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/754294",
+      "entityKind": "sub",
+      "steamId": 754294,
+      "nameZh": "豪华武器：Sentinel Nine",
+      "nameEn": "Sentinel Nine",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/2109308", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2109308/?l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/2050650"],
+      "storeUrl": "https://store.steampowered.com/app/2109308/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 750, "initialPriceMinor": 1000, "discountPercent": 25, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=754294&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/754297",
+      "entityKind": "sub",
+      "steamId": 754297,
+      "nameZh": "豪华武器：碎颅者",
+      "nameEn": "Skull Shaker",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/2109309", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2109309/?l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/2050650"],
+      "storeUrl": "https://store.steampowered.com/app/2109309/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 750, "initialPriceMinor": 1000, "discountPercent": 25, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=754297&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/754303",
+      "entityKind": "sub",
+      "steamId": 754303,
+      "nameZh": "金色手提箱",
+      "nameEn": "Attaché Case: 'Gold'",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/2109311", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2109311/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/2050650"],
+      "storeUrl": "https://store.steampowered.com/app/2109311/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 600, "initialPriceMinor": 600, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2109311&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/754306",
+      "entityKind": "sub",
+      "steamId": 754306,
+      "nameZh": "经典手提箱",
+      "nameEn": "Attaché Case: 'Classic'",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/2109312", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2109312/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/2050650"],
+      "storeUrl": "https://store.steampowered.com/app/2109312/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 600, "initialPriceMinor": 600, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2109312&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/754309",
+      "entityKind": "sub",
+      "steamId": 754309,
+      "nameZh": "挂件：手枪弹药",
+      "nameEn": "Charm: 'Handgun Ammo'",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/2109313", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2109313/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/2050650"],
+      "storeUrl": "https://store.steampowered.com/app/2109313/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 600, "initialPriceMinor": 600, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2109313&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/754312",
+      "entityKind": "sub",
+      "steamId": 754312,
+      "nameZh": "挂件：绿色草药",
+      "nameEn": "Charm: 'Green Herb'",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/2109314", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2109314/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/2050650"],
+      "storeUrl": "https://store.steampowered.com/app/2109314/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 600, "initialPriceMinor": 600, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2109314&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/930882",
+      "entityKind": "sub",
+      "steamId": 930882,
+      "nameZh": "Resident Evil 4 原声音乐集",
+      "nameEn": "Resident Evil 4 Original Soundtrack",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/2593600", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2593600/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/app/2593600/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 15300, "initialPriceMinor": 15300, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2593600&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 2499, "initialPriceMinor": 2499, "discountPercent": 0, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=930882&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-10T16:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/754318",
+      "entityKind": "sub",
+      "steamId": 754318,
+      "nameZh": "武器高级改造券 x1 (A)",
+      "nameEn": "Weapon Exclusive Upgrade Ticket x1 (A)",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/2109316", "evidence": { "sourceUrl": "https://store.steampowered.com/app/2109316/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/2050650"],
+      "storeUrl": "https://store.steampowered.com/app/2109316/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 1125, "initialPriceMinor": 1500, "discountPercent": 25, "sourceUrl": "https://store.steampowered.com/api/appdetails?appids=2109316&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/1142889",
+      "entityKind": "sub",
+      "steamId": 1142889,
+      "nameZh": "生化危机重制三部曲合集（RE2 + RE3 + RE4 黄金版）",
+      "nameEn": "Resident Evil Remake Trilogy",
+      "offerKind": "fixed",
+      "warnsOnPartialOwned": true,
+      "grants": [
+        { "entitlementId": "app/2050650", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109300", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109315", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109301", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109303", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109304", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109305", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109306", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109307", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109308", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109309", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/2109310", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/883710", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/952060", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/sub/1142889/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 14616, "initialPriceMinor": 34800, "discountPercent": 58, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true, "conditionNote": "跨游戏固定程序包，同时含生化2/3重制版及部分 DLC。" },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 2939, "initialPriceMinor": 6999, "discountPercent": 58, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1142889&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    }
+  ]
+}

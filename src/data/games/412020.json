@@ -1,0 +1,218 @@
+{
+  "appId": 412020,
+  "slug": "metro-exodus",
+  "nameZh": "地铁：离乡",
+  "nameEn": "Metro Exodus",
+  "aliases": ["Metro", "地铁离乡", "地铁离去", "两位上校", "山姆的故事", "Sam's Story", "Two Colonels"],
+  "developer": "4A Games",
+  "publisher": "Deep Silver",
+  "releaseDate": "2019-02-15",
+  "shortSummary": "含 2 个独立剧情 DLC、季票（Expansion Pass）、黄金版与系列捆绑包，一眼看清不同已购状态的最优买法。",
+  "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/412020/header.jpg?t=1796835825",
+  "imageAttribution": "Steam 公开商店头图（© 4A Games / Deep Silver）",
+  "storeUrl": "https://store.steampowered.com/app/412020/?l=schinese",
+  "catalogVerifiedAt": "2026-12-26T16:20:00Z",
+  "supportedRegions": ["CN", "US"],
+  "baseEntitlementId": "app/412020",
+  "highlightTag": "2 个剧情 DLC + 季票 + 黄金版经典比价",
+  "caveats": [
+    "黄金版（sub/298833）包含本体与两部剧情 DLC（《两位上校》《山姆的故事》）。尚未购买本体时，黄金版通常比「标准版 + 季票」更划算。",
+    "若已拥有本体并想补齐两部剧情，购买季票（sub/298462）比两部单独买更省；若只想玩其中一部剧情，单独购买最省。",
+    "「Metro Saga Bundle」（bundle/13326）为「集齐一套」捆绑包（额外 -30%），若已拥有前两作地铁重制版，通过该捆绑包补齐离乡本体+季票还会更低。"
+  ],
+  "entitlements": [
+    {
+      "id": "app/412020",
+      "appId": 412020,
+      "nameZh": "地铁：离乡 游戏本体",
+      "nameEn": "Metro Exodus",
+      "category": "base",
+      "shortDesc": "阿列克谢/阿尔乔姆主线战役（含 PC 增强版授权）。",
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/412020/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/889920",
+      "appId": 889920,
+      "nameZh": "两位上校（The Two Colonels）",
+      "nameEn": "Metro Exodus - The Two Colonels",
+      "category": "story",
+      "shortDesc": "独立剧情扩展：新西伯利亚地下章节。",
+      "parentAppId": 412020,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/889920/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/889921",
+      "appId": 889921,
+      "nameZh": "山姆的故事（Sam's Story）",
+      "nameEn": "Metro Exodus - Sam's Story",
+      "category": "story",
+      "shortDesc": "独立沙盒剧情扩展：符拉迪沃斯托克章节。",
+      "parentAppId": 412020,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/889921/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/924220",
+      "appId": 924220,
+      "nameZh": "扩展季票（Expansion Pass）",
+      "nameEn": "Metro Exodus Expansion Pass",
+      "category": "season_pass",
+      "shortDesc": "包含《两位上校》与《山姆的故事》两部剧情扩展，无额外独占关卡。",
+      "parentAppId": 412020,
+      "includes": ["app/889920", "app/889921"],
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/924220/?l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/286690",
+      "appId": 286690,
+      "nameZh": "地铁 2033 重制版（其他游戏）",
+      "nameEn": "Metro 2033 Redux",
+      "category": "base",
+      "isCrossGame": true,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/13326/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/287390",
+      "appId": 287390,
+      "nameZh": "地铁：最后的曙光 重制版（其他游戏）",
+      "nameEn": "Metro: Last Light Redux",
+      "category": "base",
+      "isCrossGame": true,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/13326/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    }
+  ],
+  "offers": [
+    {
+      "id": "sub/298828",
+      "entityKind": "sub",
+      "steamId": 298828,
+      "nameZh": "地铁：离乡 标准版",
+      "nameEn": "Metro Exodus",
+      "offerKind": "fixed",
+      "isEditionPreset": true,
+      "presetNote": "仅包含游戏本体，不含两部剧情 DLC。",
+      "grants": [{ "entitlementId": "app/412020", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=298828&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/app/412020/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 1480, "initialPriceMinor": 14800, "discountPercent": 90, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=298828&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "特别促销！1 月 4 日截止", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 299, "initialPriceMinor": 2999, "discountPercent": 90, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=298828&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/298833",
+      "entityKind": "sub",
+      "steamId": 298833,
+      "nameZh": "地铁：离乡 黄金版（Gold Edition）",
+      "nameEn": "Metro Exodus - Gold Edition",
+      "offerKind": "fixed",
+      "isEditionPreset": true,
+      "presetNote": "含本体 + 《两位上校》 + 《山姆的故事》。",
+      "warnsOnPartialOwned": true,
+      "grants": [
+        { "entitlementId": "app/412020", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=298833&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/889920", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=298833&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/889921", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=298833&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/app/412020/?l=schinese",
+      "purchaseNote": "请在游戏商店页选择「Metro Exodus - Gold Edition」（sub/298833）。",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 1980, "initialPriceMinor": 19800, "discountPercent": 90, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=298833&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "特别促销！1 月 4 日截止", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 399, "initialPriceMinor": 3999, "discountPercent": 90, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=298833&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/298462",
+      "entityKind": "sub",
+      "steamId": 298462,
+      "nameZh": "扩展季票（Expansion Pass）",
+      "nameEn": "Metro Exodus Expansion Pass",
+      "offerKind": "fixed",
+      "grants": [
+        { "entitlementId": "app/924220", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=298462&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/889920", "evidence": { "sourceUrl": "https://store.steampowered.com/app/924220/?l=schinese", "sourceLabel": "Steam 商店季票说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/889921", "evidence": { "sourceUrl": "https://store.steampowered.com/app/924220/?l=schinese", "sourceLabel": "Steam 商店季票说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": ["app/412020"],
+      "storeUrl": "https://store.steampowered.com/app/924220/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 1170, "initialPriceMinor": 7800, "discountPercent": 85, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=298462&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "特别促销！1 月 4 日截止", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 224, "initialPriceMinor": 1499, "discountPercent": 85, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=298462&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/283700",
+      "entityKind": "sub",
+      "steamId": 283700,
+      "nameZh": "两位上校（单买）",
+      "nameEn": "The Two Colonels",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/889920", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=283700&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/412020"],
+      "storeUrl": "https://store.steampowered.com/app/889920/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 570, "initialPriceMinor": 3800, "discountPercent": 85, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=283700&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 104, "initialPriceMinor": 699, "discountPercent": 85, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=283700&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "sub/283703",
+      "entityKind": "sub",
+      "steamId": 283703,
+      "nameZh": "山姆的故事（单买）",
+      "nameEn": "Sam's Story",
+      "offerKind": "fixed",
+      "grants": [{ "entitlementId": "app/889921", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=283703&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": ["app/412020"],
+      "storeUrl": "https://store.steampowered.com/app/889921/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 720, "initialPriceMinor": 4800, "discountPercent": 85, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=283703&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 149, "initialPriceMinor": 999, "discountPercent": 85, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=283703&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "bundle/13326",
+      "entityKind": "bundle",
+      "steamId": 13326,
+      "nameZh": "Metro Saga Bundle（集齐一套 · 含系列前作）",
+      "nameEn": "Metro Saga Bundle",
+      "offerKind": "complete",
+      "grants": [
+        { "entitlementId": "app/412020", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/13326/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/924220", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/13326/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/889920", "evidence": { "sourceUrl": "https://store.steampowered.com/app/924220/?l=schinese", "sourceLabel": "Steam 季票说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/889921", "evidence": { "sourceUrl": "https://store.steampowered.com/app/924220/?l=schinese", "sourceLabel": "Steam 季票说明", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/286690", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/13326/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/287390", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/13326/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/bundle/13326/?l=schinese",
+      "prices": {
+        "CN": {
+          "region": "CN", "currency": "CNY", "priceMinor": 3227, "initialPriceMinor": 42200, "discountPercent": 92, "bundleDiscountPct": 30,
+          "sourceUrl": "https://store.steampowered.com/bundle/13326/?cc=cn&l=schinese", "sourceLabel": "Steam 捆绑包 CN",
+          "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z",
+          "promoLabel": "集齐一套 · 额外 -30%", "purchasable": true, "isEstimated": true,
+          "completeItems": [
+            { "packageId": 298828, "entitlementIds": ["app/412020"], "basePriceMinor": 14800, "finalPriceMinor": 1480, "priceMinor": 1036 },
+            { "packageId": 298462, "entitlementIds": ["app/924220", "app/889920", "app/889921"], "basePriceMinor": 7800, "finalPriceMinor": 1170, "priceMinor": 819 },
+            { "packageId": 39803, "entitlementIds": ["app/286690"], "basePriceMinor": 9800, "finalPriceMinor": 980, "priceMinor": 686 },
+            { "packageId": 39996, "entitlementIds": ["app/287390"], "basePriceMinor": 9800, "finalPriceMinor": 980, "priceMinor": 686 }
+          ]
+        },
+        "US": {
+          "region": "US", "currency": "USD", "priceMinor": 644, "initialPriceMinor": 8496, "discountPercent": 92, "bundleDiscountPct": 30,
+          "sourceUrl": "https://store.steampowered.com/bundle/13326/?cc=us&l=english", "sourceLabel": "Steam 捆绑包 US",
+          "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z",
+          "promoLabel": "Complete Your Collection · -30%", "purchasable": true, "isEstimated": true,
+          "completeItems": [
+            { "packageId": 298828, "entitlementIds": ["app/412020"], "basePriceMinor": 2999, "finalPriceMinor": 299, "priceMinor": 209 },
+            { "packageId": 298462, "entitlementIds": ["app/924220", "app/889920", "app/889921"], "basePriceMinor": 1499, "finalPriceMinor": 224, "priceMinor": 157 },
+            { "packageId": 39803, "entitlementIds": ["app/286690"], "basePriceMinor": 1999, "finalPriceMinor": 199, "priceMinor": 139 },
+            { "packageId": 39996, "entitlementIds": ["app/287390"], "basePriceMinor": 1999, "finalPriceMinor": 199, "priceMinor": 139 }
+          ]
+        }
+      }
+    }
+  ]
+}

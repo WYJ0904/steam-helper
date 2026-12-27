@@ -1,0 +1,110 @@
+{
+  "appId": 750920,
+  "slug": "shadow-of-the-tomb-raider",
+  "nameZh": "古墓丽影：暗影 决定版",
+  "nameEn": "Shadow of the Tomb Raider: Definitive Edition",
+  "aliases": ["古墓丽影", "古墓丽影暗影", "Tomb Raider", "SOTTR", "劳拉"],
+  "developer": "Eidos-Montréal / Crystal Dynamics",
+  "publisher": "Crystal Dynamics",
+  "releaseDate": "2018-09-14",
+  "shortSummary": "Steam 已将暗影本体与全部 DLC 合并为决定版；同时对比「古墓丽影三部曲合集」集齐一套折扣。",
+  "headerImage": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/750920/86f9744a410121ff869cc19f63aa9e3dfcf54b8d/header_alt_assets_0.jpg?t=1792675045",
+  "imageAttribution": "Steam 公开商店头图（© Crystal Dynamics / Eidos-Montréal）",
+  "storeUrl": "https://store.steampowered.com/app/750920/?l=schinese",
+  "catalogVerifiedAt": "2026-12-26T16:20:00Z",
+  "supportedRegions": ["CN", "US"],
+  "baseEntitlementId": "app/750920",
+  "highlightTag": "决定版已合并全部 DLC，三部曲合集可折上折",
+  "caveats": [
+    "Steam 目前仅售决定版（sub/1484926），已内置全部挑战古墓、剧情任务与服装 DLC，无需再单独寻找季票。",
+    "「Tomb Raider Definitive Survivor Trilogy」（bundle/34203）为「集齐一套」捆绑包（额外 -20%）。如果你已拥有《古墓丽影》（2013）和《古墓丽影：崛起》，通过三部曲补齐暗影决定版会比单买更便宜。"
+  ],
+  "entitlements": [
+    {
+      "id": "app/750920",
+      "appId": 750920,
+      "nameZh": "古墓丽影：暗影 决定版（含本体及全部已发布古墓/服装 DLC）",
+      "nameEn": "Shadow of the Tomb Raider: Definitive Edition",
+      "category": "base",
+      "shortDesc": "Steam 现售合并版本，无需额外购买季票或单独 DLC。",
+      "evidence": { "sourceUrl": "https://store.steampowered.com/app/750920/?l=schinese", "sourceLabel": "Steam 商店页", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/203160",
+      "appId": 203160,
+      "nameZh": "古墓丽影 年度版（2013，其他游戏）",
+      "nameEn": "Tomb Raider Game of the Year",
+      "category": "base",
+      "isCrossGame": true,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/34203/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    },
+    {
+      "id": "app/391220",
+      "appId": 391220,
+      "nameZh": "古墓丽影：崛起 20 周年纪念版（其他游戏）",
+      "nameEn": "Rise of the Tomb Raider: 20 Year Celebration",
+      "category": "base",
+      "isCrossGame": true,
+      "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/34203/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true }
+    }
+  ],
+  "offers": [
+    {
+      "id": "sub/1484926",
+      "entityKind": "sub",
+      "steamId": 1484926,
+      "nameZh": "Shadow of the Tomb Raider: Definitive Edition",
+      "nameEn": "Shadow of the Tomb Raider: Definitive Edition",
+      "offerKind": "fixed",
+      "isEditionPreset": true,
+      "presetNote": "决定版已包含本体及全部古墓/剧情与服装 DLC。",
+      "grants": [{ "entitlementId": "app/750920", "evidence": { "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1484926&cc=cn&l=schinese", "sourceLabel": "Steam packagedetails", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/app/750920/?l=schinese",
+      "prices": {
+        "CN": { "region": "CN", "currency": "CNY", "priceMinor": 1960, "initialPriceMinor": 19600, "discountPercent": 90, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1484926&cc=cn&l=schinese", "sourceLabel": "Steam 商店 CN", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "promoLabel": "特别促销！1 月 4 日截止", "purchasable": true },
+        "US": { "region": "US", "currency": "USD", "priceMinor": 399, "initialPriceMinor": 3999, "discountPercent": 90, "sourceUrl": "https://store.steampowered.com/api/packagedetails?packageids=1484926&cc=us&l=english", "sourceLabel": "Steam 商店 US", "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z", "purchasable": true }
+      }
+    },
+    {
+      "id": "bundle/34203",
+      "entityKind": "bundle",
+      "steamId": 34203,
+      "nameZh": "古墓丽影：决定幸存者三部曲（集齐一套）",
+      "nameEn": "Tomb Raider Definitive Survivor Trilogy",
+      "offerKind": "complete",
+      "grants": [
+        { "entitlementId": "app/203160", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/34203/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/391220", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/34203/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } },
+        { "entitlementId": "app/750920", "evidence": { "sourceUrl": "https://store.steampowered.com/bundle/34203/?cc=cn&l=schinese", "sourceLabel": "Steam data-ds-bundle-data", "region": "ALL", "verifiedAt": "2026-12-26T16:20:00Z", "humanVerified": true } }
+      ],
+      "requires": [],
+      "storeUrl": "https://store.steampowered.com/bundle/34203/?l=schinese",
+      "prices": {
+        "CN": {
+          "region": "CN", "currency": "CNY", "priceMinor": 3528, "initialPriceMinor": 44100, "discountPercent": 92, "bundleDiscountPct": 20,
+          "sourceUrl": "https://store.steampowered.com/bundle/34203/?cc=cn&l=schinese", "sourceLabel": "Steam 捆绑包 CN",
+          "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z",
+          "promoLabel": "集齐一套 · 额外 -20%", "purchasable": true, "isEstimated": true,
+          "conditionNote": "未拥有前两作时需支付整套三部曲费用；已拥有前两作则仅需补暗影折后差价。",
+          "completeItems": [
+            { "packageId": 26016, "entitlementIds": ["app/203160"], "basePriceMinor": 9800, "finalPriceMinor": 980, "priceMinor": 784 },
+            { "packageId": 90033, "entitlementIds": ["app/391220"], "basePriceMinor": 14700, "finalPriceMinor": 1470, "priceMinor": 1176 },
+            { "packageId": 1484926, "entitlementIds": ["app/750920"], "basePriceMinor": 19600, "finalPriceMinor": 1960, "priceMinor": 1568 }
+          ]
+        },
+        "US": {
+          "region": "US", "currency": "USD", "priceMinor": 717, "initialPriceMinor": 8997, "discountPercent": 92, "bundleDiscountPct": 20,
+          "sourceUrl": "https://store.steampowered.com/bundle/34203/?cc=us&l=english", "sourceLabel": "Steam 捆绑包 US",
+          "fetchedAt": "2026-12-26T16:20:00Z", "validUntil": "2027-01-04T18:00:00Z", "promoEndsAt": "2027-01-04T18:00:00Z",
+          "promoLabel": "Complete Your Collection · -20%", "purchasable": true, "isEstimated": true,
+          "completeItems": [
+            { "packageId": 26016, "entitlementIds": ["app/203160"], "basePriceMinor": 1999, "finalPriceMinor": 199, "priceMinor": 159 },
+            { "packageId": 90033, "entitlementIds": ["app/391220"], "basePriceMinor": 2999, "finalPriceMinor": 299, "priceMinor": 239 },
+            { "packageId": 1484926, "entitlementIds": ["app/750920"], "basePriceMinor": 3999, "finalPriceMinor": 399, "priceMinor": 319 }
+          ]
+        }
+      }
+    }
+  ]
+}
