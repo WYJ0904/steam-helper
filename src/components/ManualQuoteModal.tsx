@@ -66,6 +66,7 @@ export function ManualQuoteModal({
           手动填写的价格仅保存在你的浏览器中，用于按你 Steam 结算页的实际价格重新计算，始终标注「手动报价」，不会混入公共价格库。
         </div>
 
+        {offer.offerKind==='complete'&&<p className="caption-md">此报价只适用于当前需要补齐的内容。更改已购清单后，请按 Steam 结算页重新填写。</p>}
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <label>
             <span className="caption-md" style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>

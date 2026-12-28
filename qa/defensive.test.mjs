@@ -108,6 +108,8 @@ test('defensive: local-steam-bridge, worker, and wrangler.jsonc satisfy local/pr
 
   const wranglerRaw = readText('wrangler.jsonc');
   assert.ok(!/STEAM_WEB_API_KEY\s*["']\s*:/.test(wranglerRaw), 'must never embed STEAM_WEB_API_KEY in wrangler.jsonc');
-  assert.ok(/"production"\s*:\s*\{[\s\S]*"LIVE_STORE_ENABLED"\s*:\s*"false"/.test(wranglerRaw), 'production LIVE_STORE_ENABLED must stay false');
+  assert.ok(/"production"\s*:\s*\{[\s\S]*"database_name"\s*:\s*"replace-with-your-database"/.test(wranglerRaw), 'production must bind replace-with-your-database D1');
+  assert.ok(/"production"\s*:\s*\{[\s\S]*"LIVE_STORE_ENABLED"\s*:\s*"true"/.test(wranglerRaw), 'production LIVE_STORE_ENABLED must be explicitly enabled');
   assert.ok(/"production"\s*:\s*\{[\s\S]*"PREVIEW_MODE"\s*:\s*"false"/.test(wranglerRaw), 'production PREVIEW_MODE must be false');
+  assert.ok(/"production"\s*:\s*\{[\s\S]*"crons"\s*:\s*\[\s*"0 \*\/6 \* \* \*"\s*\]/.test(wranglerRaw), 'production must configure 6h price/cache cron trigger');
 });

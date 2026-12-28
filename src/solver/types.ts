@@ -25,6 +25,7 @@ export interface SolverOffer {
   /** Verified free entitlements inside this offer (enables strict zero-price CTS guard). */
   freeItems?: string[];
   requires?: string[];
+  blockedBy?:string;
   region: string;
   currency: string;
   available?: boolean;
@@ -39,6 +40,8 @@ export interface SolverInput {
   currency: string;
   offers: SolverOffer[];
   maxNodes?: number;
+  catalogBase?: string;
+  catalogBases?:string[];
 }
 
 export interface SolverResult {
@@ -47,6 +50,8 @@ export interface SolverResult {
 }
 
 export interface DetailedSolverResult extends SolverResult {
+  /** Per-step prices after earlier purchases in ids order. */
+  stepPrices: number[];
   exhaustive: boolean;
   exploredNodes: number;
   extraItems: string[];

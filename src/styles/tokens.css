@@ -26,6 +26,8 @@
   --color-canvas-light: #ffffff;
   --color-surface-soft: #f3f3f3;
   --color-surface-card: #f5f7fa;
+  --control-light: #e6e6e6;
+  --control-dark: var(--color-canvas-light);
   --color-surface-filter: rgba(245, 247, 250, 0.3);
   --color-canvas-dark: #000000;
   --color-surface-dark-elevated: #121314;

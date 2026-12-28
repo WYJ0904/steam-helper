@@ -39,6 +39,8 @@ export function SearchBar({
   const [activeIndex, setActiveIndex] = useState(0);
   const [composing, setComposing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [failed,setFailed] = useState(false);
+  const [retry,setRetry] = useState(0);
   const [apiResultsState, setApiResultsState] = useState<{ key: string; hits: ApiSearchHit[] } | null>(null);
   const [directTarget, setDirectTarget] = useState<{ kind: 'app' | 'sub' | 'bundle'; id: number; canonicalUrl: string } | null>(null);
   const [invalidReason, setInvalidReason] = useState<string | null>(null);
@@ -49,8 +51,6 @@ export function SearchBar({
 
   const localMatches = query.trim()
     ? searchGames(games, query).map((m): ApiSearchHit => {
-        const baseOffer = m.game.offers.find((o) => o.isEditionPreset) ?? m.game.offers[0];
-        const snap = baseOffer?.prices[region];
         return {
           appid: m.game.appId,
           name: m.game.nameEn,
@@ -58,14 +58,13 @@ export function SearchBar({
           type: 'game',
           source: 'curated',
           reason: m.reason,
-          priceMinor: snap?.priceMinor ?? null,
-          currency: snap?.currency ?? null,
         };
       })
     : [];
 
   // Debounced /api/search call (IME-safe + cancels stale requests!)
   useEffect(() => {
+    setFailed(false);
     if (composing) return;
     const trimmed = query.trim();
     const requestKey = `${region}:${trimmed}`;
@@ -100,6 +99,7 @@ export function SearchBar({
     }
 
     abortRef.current?.abort();
+    setLoading(true);
     const timer = window.setTimeout(async () => {
       abortRef.current?.abort();
       const ctrl = new AbortController();
@@ -108,31 +108,38 @@ export function SearchBar({
       try {
         const res = await fetch(
           `/api/search?q=${encodeURIComponent(trimmed)}&region=${region}`,
-          { signal: ctrl.signal },
+          { signal: AbortSignal.any([ctrl.signal,AbortSignal.timeout(10000)]) },
         );
+        if(ctrl.signal.aborted)return;
         if (!res.ok) {
           if (res.status === 400) {
             const errJson = (await res.json()) as { invalidReason?: string };
+            if(ctrl.signal.aborted)return;
             setInvalidReason(errJson.invalidReason || '输入格式无法识别。');
             setApiResultsState({ key: requestKey, hits: [] });
           } else {
-            setApiResultsState(null); // fall back to local curated matches
+            setFailed(true);
+            setApiResultsState(null);
           }
           return;
         }
         const data = (await res.json()) as {
           results?: ApiSearchHit[];
+          liveFailed?:boolean;
+          localFailed?:boolean;
           directInput?: { kind: 'app' | 'sub' | 'bundle'; id: number; canonicalUrl: string };
         };
-        if (abortRef.current !== ctrl) return;
+        if (ctrl.signal.aborted || abortRef.current !== ctrl) return;
+        setFailed(!!data.liveFailed || !!data.localFailed);
         if (data.directInput) setDirectTarget(data.directInput);
         setApiResultsState({ key: requestKey, hits: Array.isArray(data.results) ? data.results : [] });
       } catch (err) {
-        if ((err as Error).name !== 'AbortError' && abortRef.current === ctrl) {
+        if (!ctrl.signal.aborted && (err as Error).name !== 'AbortError' && abortRef.current === ctrl) {
+          setFailed(true);
           setApiResultsState(null);
         }
       } finally {
-        if (abortRef.current === ctrl) setLoading(false);
+        if (!ctrl.signal.aborted && abortRef.current === ctrl) setLoading(false);
       }
     }, resolved.kind === 'text' ? 220 : 40);
 
@@ -140,7 +147,7 @@ export function SearchBar({
       window.clearTimeout(timer);
       abortRef.current?.abort();
     };
-  }, [query, region, composing]);
+  }, [query, region, composing,retry]);
 
   const currentRequestKey = `${region}:${query.trim()}`;
   const effectiveHits: ApiSearchHit[] = query.trim()
@@ -164,7 +171,9 @@ export function SearchBar({
 
   const commitSelection = (index: number) => {
     if (invalidReason) return;
-    if (effectiveHits[index]) {
+    if(index===0 && directTarget?.kind==='app' && !/^\d+$/.test(query.normalize('NFKC').trim())){
+      navigateTarget('app',directTarget.id);
+    } else if (effectiveHits[index]) {
       navigateTarget('app', effectiveHits[index].appid);
     } else if (directTarget) {
       navigateTarget(directTarget.kind, directTarget.id);
@@ -356,18 +365,25 @@ export function SearchBar({
                   <span className="search-option-meta price-num">
                     {m.priceMinor !== null && m.priceMinor !== undefined && m.currency
                       ? formatMoney(m.priceMinor, m.currency)
-                      : '点击查询'}
+                      : '查看详情'}
                   </span>
                 </li>
               ))}
 
               {loading && (
-                <li className="search-option" role="option" aria-selected="false" style={{ cursor: 'default', color: 'var(--color-mute-light)' }}>
+                <li role="status" style={{ padding: '12px 16px', color: 'var(--color-mute-light)' }}>
                   正在检索 Steam 目录…
                 </li>
               )}
 
-              {!loading && effectiveHits.length === 0 && !directTarget && (
+              {failed && !loading && (
+                <li className="search-option" role="status">
+                  暂时无法查全 Steam 结果。
+                  <button type="button" className="btn btn-primary btn-compact"
+                    onMouseDown={e=>e.preventDefault()} onClick={()=>setRetry(x=>x+1)}>重试</button>
+                </li>
+              )}
+              {!failed && !loading && effectiveHits.length === 0 && !directTarget && (
                 <li className="search-option" role="option" aria-selected="false" style={{ cursor: 'default', flexWrap: 'wrap' }}>
                   <div>
                     <div style={{ fontWeight: 600 }}>暂未搜到「{query.trim()}」</div>

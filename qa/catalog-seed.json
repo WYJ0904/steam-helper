@@ -1,0 +1,7 @@
+[
+  {"appid":2050650,"nameHint":"Resident Evil 4","zhHint":"生化危机4 重制版","aliases":["RE4"],"batch":"baseline"},
+  {"appid":1196590,"nameHint":"Resident Evil Village","zhHint":"生化危机 村庄","aliases":["RE8"],"batch":"baseline"},
+  {"appid":1091500,"nameHint":"Cyberpunk 2077","zhHint":"赛博朋克 2077","batch":"baseline"},
+  {"appid":750920,"nameHint":"Shadow of the Tomb Raider","zhHint":"古墓丽影 暗影","batch":"baseline"},
+  {"appid":412020,"nameHint":"Metro Exodus","zhHint":"地铁 离去","batch":"baseline"}
+]

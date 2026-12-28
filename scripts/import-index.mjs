@@ -1,8 +1,9 @@
-// Fast batched versioned local D1/SQLite catalog importer with shrinkage guard, alias enrichment & rollback.
+// Fast batched versioned local/remote D1 catalog importer with FTS5 sync, shrinkage guard, alias enrichment & rollback.
 // Usage:
-//   node scripts/import-index.mjs --seed=path/to/candidates.json [--version=v-seed-1]
-//   node scripts/import-index.mjs --file=path/to/games-002.json [--enrich-seed=path/to/candidates.json] [--version=v-full-1] [--allow-shrink]
-//   node scripts/import-index.mjs --rollback
+//   node scripts/import-index.mjs --seed=path/to/candidates.json [--version=v-seed-1] [--remote] [--env=production]
+//   node scripts/import-index.mjs --file=path/to/games-002.json [--enrich-seed=path/to/candidates.json] [--version=v-full-1] [--allow-shrink] [--remote] [--env=production]
+//   node scripts/import-index.mjs --rebuild-fts [--version=v-full-1] [--remote] [--env=production]
+//   node scripts/import-index.mjs --rollback [--remote] [--env=production]
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -23,9 +24,36 @@ function norm(s) {
   return String(s || '').normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim();
 }
 
+const args = process.argv.slice(2);
+const isRemote = args.includes('--remote');
+const envArg = args.find((a) => a.startsWith('--env='))?.slice(6) || (isRemote ? 'production' : '');
+const dbArg = args.find((a) => a.startsWith('--db='))?.slice(5) || 'DB';
+if (![dbArg, envArg].every((value) => /^[a-zA-Z0-9_-]*$/.test(value))) {
+  throw new Error('Use a binding and environment name containing letters, numbers, underscores or hyphens');
+}
+const isRollback = args.includes('--rollback');
+const isRebuildFts = args.includes('--rebuild-fts');
+const allowShrink = args.includes('--allow-shrink');
+const seedArg = args.find((a) => a.startsWith('--seed='))?.slice(7);
+const fileArg = args.find((a) => a.startsWith('--file='))?.slice(7);
+const enrichArg = args.find((a) => a.startsWith('--enrich-seed='))?.slice(14);
+const versionArg = args.find((a) => a.startsWith('--version='))?.slice(10);
+
+function checkVersion(version) {
+  if (!/^[a-zA-Z0-9_.-]+$/.test(version)) throw new Error('Invalid catalog version');
+}
+if (versionArg) checkVersion(versionArg);
+
+function targetFlags() {
+  const flags = [];
+  if (envArg) flags.push('--env', envArg);
+  flags.push(isRemote ? '--remote' : '--local');
+  return flags;
+}
+
 function runD1SqlFile(sqlFile) {
   const wranglerBin = process.platform === 'win32' ? 'wrangler.cmd' : 'wrangler';
-  execFileSync(wranglerBin, ['d1', 'execute', 'DB', '--local', `--file="${sqlFile}"`], {
+  execFileSync(wranglerBin, ['d1', 'execute', dbArg, ...targetFlags(), `--file=${path.relative(rootDir, sqlFile)}`], {
     cwd: rootDir,
     stdio: 'pipe',
     shell: process.platform === 'win32',
@@ -35,24 +63,56 @@ function runD1SqlFile(sqlFile) {
 
 function queryD1Json(sql) {
   const wranglerBin = process.platform === 'win32' ? 'wrangler.cmd' : 'wrangler';
-  const out = execFileSync(wranglerBin, ['d1', 'execute', 'DB', '--local', '--json', `--command="${sql.replace(/"/g, '\\"')}"`], {
-    cwd: rootDir,
-    encoding: 'utf8',
-    shell: process.platform === 'win32',
-  });
-  const parsed = JSON.parse(out);
-  return parsed?.[0]?.results ?? [];
+  const tmpFile = path.join(sqlOutDir, `query-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.sql`);
+  fs.writeFileSync(tmpFile, sql, 'utf8');
+  try {
+    const out = execFileSync(wranglerBin, ['d1', 'execute', dbArg, ...targetFlags(), '--json', `--file=${path.relative(rootDir, tmpFile)}`], {
+      cwd: rootDir,
+      encoding: 'utf8',
+      shell: process.platform === 'win32',
+      maxBuffer: 32 * 1024 * 1024,
+    });
+    const parsed = JSON.parse(out);
+    return parsed?.[0]?.results ?? [];
+  } finally {
+    fs.rmSync(tmpFile, { force: true });
+  }
 }
 
-const args = process.argv.slice(2);
-const isRollback = args.includes('--rollback');
-const allowShrink = args.includes('--allow-shrink');
-const seedArg = args.find((a) => a.startsWith('--seed='))?.slice(7);
-const fileArg = args.find((a) => a.startsWith('--file='))?.slice(7);
-const enrichArg = args.find((a) => a.startsWith('--enrich-seed='))?.slice(14);
-const versionArg = args.find((a) => a.startsWith('--version='))?.slice(10);
+function ensureMigrations() {
+  runD1SqlFile(path.join(rootDir, 'migrations', '0001_v12_catalog.sql'));
+  runD1SqlFile(path.join(rootDir, 'migrations', '0002_price_history.sql'));
+  runD1SqlFile(path.join(rootDir, 'migrations', '0003_search_fts5.sql'));
+  const cols = queryD1Json('PRAGMA table_info(catalog_fts);').map((r) => r.name);
+  if (!cols.includes('version')) {
+    runD1SqlFile(path.join(rootDir, 'migrations', '0004_fts5_version.sql'));
+  }
+}
 
-runD1SqlFile(path.join(rootDir, 'migrations', '0001_v12_catalog.sql'));
+function rebuildFtsForVersion(targetVersion) {
+  checkVersion(targetVersion);
+  const ftsFile = path.join(sqlOutDir, `fts-${targetVersion}-${Date.now()}.sql`);
+  fs.writeFileSync(
+    ftsFile,
+    [
+      `DELETE FROM catalog_fts WHERE version = ${esc(targetVersion)};`,
+      `INSERT INTO catalog_fts (version, appid, name_norm, name_zh, aliases) SELECT version, appid, COALESCE(name_norm, ''), COALESCE(name_zh, ''), COALESCE(aliases, '') FROM catalog_apps WHERE version = ${esc(targetVersion)};`,
+    ].join('\n'),
+    'utf8',
+  );
+  runD1SqlFile(ftsFile);
+  const ftsCountRows = queryD1Json(`SELECT COUNT(*) AS c FROM catalog_fts WHERE version = ${esc(targetVersion)};`);
+  const appCountRows = queryD1Json(`SELECT COUNT(*) AS c FROM catalog_apps WHERE version = ${esc(targetVersion)};`);
+  const ftsCount = Number(ftsCountRows?.[0]?.c ?? 0);
+  const appCount = Number(appCountRows?.[0]?.c ?? 0);
+  if (ftsCount !== appCount) {
+    throw new Error(`FTS5 row count mismatch for ${targetVersion}: fts=${ftsCount}, apps=${appCount}`);
+  }
+  return ftsCount;
+}
+
+console.log(`[import-index] Target: db=${dbArg} mode=${isRemote ? 'remote' : 'local'} env=${envArg || '(default)'}`);
+ensureMigrations();
 
 if (isRollback) {
   const metaRows = queryD1Json('SELECT key, value FROM catalog_meta;');
@@ -62,24 +122,57 @@ if (isRollback) {
     process.exit(1);
   }
   const prevCountRows = queryD1Json(`SELECT COUNT(*) AS c FROM catalog_apps WHERE version = ${esc(meta.previous_version)};`);
-  const prevCount = prevCountRows?.[0]?.c ?? 0;
+  const prevCount = Number(prevCountRows?.[0]?.c ?? 0);
+  if (prevCount === 0) {
+    console.error(`[import-index] previous_version=${meta.previous_version} has 0 rows in catalog_apps; refusing rollback.`);
+    process.exit(1);
+  }
+  const prevFtsRows = queryD1Json(`SELECT COUNT(*) AS c FROM catalog_fts WHERE version = ${esc(meta.previous_version)};`);
+  const prevFtsCount = Number(prevFtsRows?.[0]?.c ?? 0);
+  const nextFtsVersion = prevFtsCount === prevCount ? meta.previous_version : '';
+
   const rbFile = path.join(sqlOutDir, `rollback-${Date.now()}.sql`);
   fs.writeFileSync(
     rbFile,
     [
       `INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('active_version', ${esc(meta.previous_version)});`,
       `INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('previous_version', ${esc(meta.active_version || '')});`,
+      `INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('fts_version', ${esc(nextFtsVersion)});`,
+      `INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('previous_fts_version', ${esc(meta.fts_version || '')});`,
       `INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('searchable_count', ${esc(String(prevCount))});`,
     ].join('\n'),
   );
   runD1SqlFile(rbFile);
-  console.log(`[import-index] Rolled back active_version from ${meta.active_version} -> ${meta.previous_version} (${prevCount} rows).`);
+  console.log(
+    `[import-index] Rolled back active_version ${meta.active_version} -> ${meta.previous_version} (${prevCount} rows, fts_version=${nextFtsVersion || '(fallback LIKE)'}).`,
+  );
+  process.exit(0);
+}
+
+if (isRebuildFts) {
+  const metaRows = queryD1Json('SELECT key, value FROM catalog_meta;');
+  const meta = Object.fromEntries(metaRows.map((r) => [r.key, r.value]));
+  const targetVersion = versionArg || meta.active_version;
+  if (!targetVersion) {
+    console.error('[import-index] No target or active_version found for --rebuild-fts.');
+    process.exit(1);
+  }
+  const ftsCount = rebuildFtsForVersion(targetVersion);
+  const swFile = path.join(sqlOutDir, `fts-switch-${targetVersion}-${Date.now()}.sql`);
+  const lines = [];
+  if (meta.fts_version && meta.fts_version !== targetVersion) {
+    lines.push(`INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('previous_fts_version', ${esc(meta.fts_version)});`);
+  }
+  lines.push(`INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('fts_version', ${esc(targetVersion)});`);
+  fs.writeFileSync(swFile, lines.join('\n'), 'utf8');
+  runD1SqlFile(swFile);
+  console.log(`[import-index] OK: rebuilt catalog_fts for ${targetVersion} (${ftsCount} rows) and set fts_version.`);
   process.exit(0);
 }
 
 const sourcePath = seedArg || fileArg;
 if (!sourcePath) {
-  console.error('Usage: node scripts/import-index.mjs --seed=FILE | --file=FILE [--enrich-seed=SEED] | --rollback');
+  console.error('Usage: node scripts/import-index.mjs --seed=FILE | --file=FILE [--enrich-seed=SEED] | --rebuild-fts | --rollback [--remote] [--env=production]');
   process.exit(2);
 }
 
@@ -151,9 +244,13 @@ for (const it of items) {
   uniqueItems.push(it);
 }
 
-// Clear target staging version first
+// Clear target staging version first (both catalog_apps and catalog_fts)
 const prepFile = path.join(sqlOutDir, `prep-${newVersion}.sql`);
-fs.writeFileSync(prepFile, `DELETE FROM catalog_apps WHERE version = ${esc(newVersion)};\n`, 'utf8');
+fs.writeFileSync(
+  prepFile,
+  `DELETE FROM catalog_apps WHERE version = ${esc(newVersion)};\nDELETE FROM catalog_fts WHERE version = ${esc(newVersion)};\n`,
+  'utf8',
+);
 runD1SqlFile(prepFile);
 
 // Write & execute in chunks
@@ -161,7 +258,7 @@ let fileIdx = 0;
 for (let start = 0; start < uniqueItems.length; start += CHUNK_FILES_LIMIT) {
   fileIdx++;
   const slice = uniqueItems.slice(start, start + CHUNK_FILES_LIMIT);
-  const lines = ['BEGIN TRANSACTION;'];
+  const lines = isRemote ? [] : ['BEGIN TRANSACTION;'];
   for (let i = 0; i < slice.length; i += CHUNK_ROWS) {
     const sub = slice.slice(i, i + CHUNK_ROWS);
     const values = sub
@@ -174,29 +271,35 @@ for (let start = 0; start < uniqueItems.length; start += CHUNK_FILES_LIMIT) {
       `INSERT OR IGNORE INTO catalog_apps (version, appid, name, name_norm, name_zh, aliases, app_type, last_modified, price_change_number, status) VALUES ${values};`,
     );
   }
-  lines.push('COMMIT;');
+  if (!isRemote) lines.push('COMMIT;');
   const partFile = path.join(sqlOutDir, `part-${newVersion}-${fileIdx}.sql`);
   fs.writeFileSync(partFile, lines.join('\n'), 'utf8');
   runD1SqlFile(partFile);
   console.log(`[import-index] Imported chunk ${fileIdx}: ${Math.min(start + CHUNK_FILES_LIMIT, uniqueItems.length)} / ${uniqueItems.length}`);
 }
 
-// Atomic switch of active_version pointer AFTER all chunks verified
+// Verify row count & build versioned FTS5 BEFORE switching active pointers
 const countRows = queryD1Json(`SELECT COUNT(*) AS c FROM catalog_apps WHERE version = ${esc(newVersion)};`);
 const actualCount = Number(countRows?.[0]?.c ?? 0);
 if (actualCount < uniqueItems.length * 0.99) {
   throw new Error(`Row count mismatch after import: expected ${uniqueItems.length}, got ${actualCount}`);
 }
+const ftsCount = rebuildFtsForVersion(newVersion);
 
+// Atomic switch of active_version & fts_version pointers AFTER all chunks & FTS5 verified
 const switchFile = path.join(sqlOutDir, `switch-${newVersion}.sql`);
 const switchLines = [];
 if (meta.active_version && meta.active_version !== newVersion) {
   switchLines.push(`INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('previous_version', ${esc(meta.active_version)});`);
 }
+if (meta.fts_version && meta.fts_version !== newVersion) {
+  switchLines.push(`INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('previous_fts_version', ${esc(meta.fts_version)});`);
+}
 switchLines.push(`INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('active_version', ${esc(newVersion)});`);
+switchLines.push(`INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('fts_version', ${esc(newVersion)});`);
 switchLines.push(`INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('searchable_count', ${esc(String(actualCount))});`);
 switchLines.push(`INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('last_sync_at', ${esc(new Date().toISOString())});`);
 fs.writeFileSync(switchFile, switchLines.join('\n'), 'utf8');
 runD1SqlFile(switchFile);
 
-console.log(`[import-index] OK: switched active_version -> ${newVersion} (${actualCount} unique apps verified).`);
+console.log(`[import-index] OK: switched active_version & fts_version -> ${newVersion} (${actualCount} apps, ${ftsCount} FTS5 rows).`);

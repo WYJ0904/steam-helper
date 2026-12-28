@@ -25,15 +25,20 @@ interface PackageResponse {
 
 export function SubOrBundlePage({ kind, id, region, onNavigate }: SubOrBundlePageProps) {
   const [data, setData] = useState<PackageResponse | null>(null);
+  const [retry,setRetry]=useState(0);
   const [loading, setLoading] = useState(true);
   const regionMeta = REGION_CONFIG[region];
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    fetch(`/api/${kind}/${id}?region=${region}`)
+    setData(null);
+    const ctrl=new AbortController();
+    fetch(`/api/${kind}/${id}?region=${region}`,{signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(14000)])})
       .then((r) => r.json())
       .then((json) => {
+        if(json.kind!==kind || json.id!==id || json.region!==region ||
+          (json.priceMinor!=null && (json.currency!==regionMeta.currency||!Number.isSafeInteger(json.priceMinor)||json.priceMinor<=0)))throw new Error('Invalid regional offer');
         if (!cancelled) setData(json as PackageResponse);
       })
       .catch(() => {
@@ -52,10 +57,14 @@ export function SubOrBundlePage({ kind, id, region, onNavigate }: SubOrBundlePag
       });
     return () => {
       cancelled = true;
+      ctrl.abort();
     };
-  }, [kind, id, region]);
+  }, [kind, id, region, retry, regionMeta.currency]);
 
-  const kindLabel = kind === 'sub' ? '程序包（sub）' : '捆绑包（bundle）';
+  const kindLabel = kind === 'sub' ? '程序包' : '捆绑包';
+  useEffect(()=>{
+    document.title=(data?.name || kindLabel+' '+id)+' · TheWYJ Steam 选购助手';
+  },[data?.name,kindLabel,id]);
 
   return (
     <section className="band-light" style={{ minHeight: '55vh' }}>
@@ -80,10 +89,11 @@ export function SubOrBundlePage({ kind, id, region, onNavigate }: SubOrBundlePag
           <div className="heading-xl price-num">{formatMoney(data.priceMinor, data.currency)}</div>
         )}
         <p className="body-md body-mute-light" style={{ margin: 0 }}>
-          {data?.message || `当前显示 ${regionMeta.label} 信息。此为程序包/捆绑包 ID，不会误作为游戏本体 AppID。`}
+          {data?.message || `${regionMeta.label} · 购买前请在 Steam 核对包含内容。`}
         </p>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+          {data && data.status!=='ok' && <button className="btn btn-primary" onClick={()=>setRetry(x=>x+1)}>重试查询</button>}
           <a
             href={
               data?.storeUrl && isSafeSteamStoreUrl(data.storeUrl)

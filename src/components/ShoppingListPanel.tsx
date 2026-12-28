@@ -17,7 +17,7 @@ interface ShoppingListPanelProps {
 const GOAL_LABEL: Record<GoalId, string> = {
   story: '完整剧情',
   playable: '全部可玩',
-  all_dlc: '全部已收录',
+  all_dlc: '全部可购内容',
   custom: '自选内容',
 };
 
@@ -127,7 +127,7 @@ export function ShoppingListPanel({
                   >
                     <option value="story">完整剧情</option>
                     <option value="playable">全部可玩</option>
-                    <option value="all_dlc">全部已收录</option>
+                    <option value="all_dlc">全部可购内容</option>
                     <option value="custom">自选内容</option>
                   </select>
                 )}
@@ -144,17 +144,20 @@ export function ShoppingListPanel({
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '24px', alignItems: 'baseline' }}>
             <div>
               <div className="caption-sm" style={{ color: 'var(--color-mute-light)' }}>
-                确定价格小计（{report.currency}）
+                {report.checkoutOnlyLines.length?'预计合计':'合计'}（{report.currency}）
               </div>
               <div className="display-md price-num">
-                {formatMoney(report.confirmedTotalMinor, report.currency)}
+                {report.unpricedTargetIds.length?'暂无法合计':formatMoney(report.combinedTotalMinor, report.currency)}
               </div>
             </div>
 
+            {!!report.checkoutOnlyLines.length && report.confirmedTotalMinor>0 && (
+              <div className="caption-md">其中确定价格小计 {formatMoney(report.confirmedTotalMinor,report.currency)}</div>
+            )}
             {report.checkoutEstimatedMinor > 0 && (
               <div>
                 <div className="caption-sm" style={{ color: 'var(--color-warning)' }}>
-                  结算时确认估算（不混入确定价）
+                  其中待结算确认
                 </div>
                 <div className="heading-xl price-num">
                   {formatMoney(report.checkoutEstimatedMinor, report.currency)}
@@ -185,6 +188,9 @@ export function ShoppingListPanel({
             )}
           </div>
 
+          {games.some(g=>selectedIds.includes(g.appId) && g.dataTrust==='partial') && (
+            <div className="notice-bar notice-warn">部分游戏的内容或价格尚未核实，仅按已知项目估算。</div>
+          )}
           {report.notes.map((n, i) => (
             <div
               key={i}

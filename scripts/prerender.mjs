@@ -6,7 +6,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 const ssrEntry = path.join(rootDir, 'dist-ssr', 'entry-server.js');
-const ORIGIN = 'https://steam.thewyj.uk';
+const ORIGIN = new URL(process.env.SITE_ORIGIN || 'https://steam.thewyj.uk').origin;
 
 const template = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
 const { renderRoute, GAMES } = await import(pathToFileURL(ssrEntry).href);

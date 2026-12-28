@@ -26,3 +26,6 @@ screenshots/
 *.db
 *.sqlite*
 .DS_Store
+
+/games-*.json
+/dlcs-*.json

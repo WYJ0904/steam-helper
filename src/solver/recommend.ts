@@ -9,7 +9,7 @@ import type {
   StoreRegion,
 } from '../types/catalog.js';
 import { solveDetailed } from './solve.js';
-import { resolveEffectiveOwned } from './ownership.js';
+import { expandGrants, resolveEffectiveOwned } from './ownership.js';
 import type { CompleteQuote, DynamicCompleteGroup, SolverOffer } from './types.js';
 
 export interface PricedOfferInfo {
@@ -105,7 +105,17 @@ export function getGoalTargetIds(
 ): string[] {
   const entById = new Map(game.entitlements.map((e) => [e.id, e]));
   const baseId = game.baseEntitlementId;
-  const nonCross = game.entitlements.filter((e) => !e.isCrossGame);
+  if (game.storeScope?.titles) return [];
+  const nonCross = game.entitlements.filter(
+    (e) =>
+      !e.isCrossGame &&
+      (!game.storeScope || e.playability !== 'unverified' || goal === 'all_dlc') &&
+      !e.isUnlisted &&
+      !e.isPlayableComponent &&
+      !e.isBundleBonus &&
+      (!e.isPreorder || goal === 'all_dlc') &&
+      !['unavailable', 'upcoming', 'timed'].includes(e.availability ?? ''),
+  );
 
   const expandTargets = (rawIds: string[], goalFilter?: GoalId): string[] => {
     const out = new Set<string>();
@@ -127,14 +137,22 @@ export function getGoalTargetIds(
       }
       // When expanding a wrapper (like a Season Pass or Expansion Pack) for a narrower goal,
       // skip pure cosmetic/audio/consumable bonus items so 'story' never demands skins or soundtracks!
-      if (fromWrapper && !allowCategory(ent.category)) return;
+      if (fromWrapper && (ent.isCrossGame || ent.isPreorder&&goalFilter!=='all_dlc'&&goalFilter!=='custom'|| !allowCategory(ent.category))) return;
       // Base game entitlement is a real atomic target (NOT a pure wrapper), even when it also
       // expands sub-components in ownership.ts!
-      if (ent.category === 'base' || !ent.includes || ent.includes.length === 0) {
+      if ((ent.hasDistinctLicense && goalFilter!=='playable') || ent.category === 'base' || ent.category === 'audio_art' || !ent.includes || ent.includes.length === 0) {
         out.add(id);
       } else {
+        // The official pass description may confirm story content without
+        // classifying each chapter. Keep playable members in that narrow case.
+        const mixedStory =
+          goalFilter === 'story' &&
+          ent.containsStory &&
+          !ent.includes.some((id) => entById.get(id)?.category === 'story');
         for (const childId of ent.includes) {
-          visit(childId, seen, true);
+          const child = entById.get(childId);
+          if (mixedStory && child?.category === 'gameplay' && !child.isCrossGame) out.add(childId);
+          else visit(childId, seen, true);
         }
       }
     };
@@ -178,16 +196,23 @@ export function getGoalTargetIds(
 
 export function isSnapshotExpired(snapshot: PriceSnapshot, nowMs: number): { expired: boolean; promoEnded: boolean } {
   const validMs = Date.parse(snapshot.validUntil);
-  if (Number.isFinite(validMs) && nowMs > validMs) {
+  if (!Number.isFinite(validMs) || nowMs >= validMs) {
     return { expired: true, promoEnded: false };
   }
   if (snapshot.promoEndsAt) {
     const promoMs = Date.parse(snapshot.promoEndsAt);
-    if (Number.isFinite(promoMs) && nowMs > promoMs) {
+    if (!Number.isFinite(promoMs) || nowMs >= promoMs) {
       return { expired: false, promoEnded: true };
     }
   }
   return { expired: false, promoEnded: false };
+}
+
+export function currentQuote(snap: PriceSnapshot | undefined, region: StoreRegion, now: number): snap is PriceSnapshot & { priceMinor: number } {
+  if (!snap?.purchasable || snap.region !== region || snap.currency !== REGION_CONFIG[region].currency ||
+      !Number.isSafeInteger(snap.priceMinor) || snap.priceMinor === null || snap.priceMinor < 0) return false;
+  const {expired, promoEnded} = isSnapshotExpired(snap, now);
+  return !expired && !promoEnded;
 }
 
 export interface ExternalOfferFootprint {
@@ -210,6 +235,8 @@ export function buildCompleteQuotes(
   options: {
     isEntitlementFree?: (id: string) => boolean;
     externalOffers?: ExternalOfferFootprint[];
+    includes?: ReadonlyMap<string, string[]>;
+    groupsOnly?: boolean;
   } = {},
 ): {
   quotes: CompleteQuote[];
@@ -238,6 +265,10 @@ export function buildCompleteQuotes(
       return { quotes: [], completeItems: [], freeItems: [], exactCurrentPrice: null };
     }
   }
+  if (new Set(items.map(it=>it.packageId)).size!==items.length ||
+      items.reduce((sum,it)=>sum+it.priceMinor,0)!==snapshot.priceMinor) {
+    return {quotes:[],completeItems:[],freeItems:[],exactCurrentPrice:null};
+  }
   const itemGroups = items.map((it) => ({
     priceMinor: it.priceMinor,
     ids: [...new Set(it.entitlementIds)],
@@ -250,13 +281,13 @@ export function buildCompleteQuotes(
     for (const id of g.ids) coveredByItems.add(id);
   }
   // Never treat a partial completeItems list as a full bundle quote
-  if (allOfferIds.some((id) => !coveredByItems.has(id))) {
+  if (coveredByItems.size !== allOfferIds.length || allOfferIds.some((id) => !coveredByItems.has(id))) {
     return { quotes: [], completeItems: [], freeItems: [], exactCurrentPrice: null };
   }
 
   const freeItems = allOfferIds.filter((id) => isFree(id));
   const dynamicGroups: DynamicCompleteGroup[] = itemGroups.map((g) => ({
-    items: g.ids,
+    items: options.includes ? [...expandGrants(g.ids, options.includes)] : g.ids,
     price: g.priceMinor,
   }));
 
@@ -285,7 +316,7 @@ export function buildCompleteQuotes(
     addQuote(currentMissing, currentPrice);
   }
 
-  if (currentUnownedGroups.length > 0) {
+  if (!options.groupsOnly && currentUnownedGroups.length > 0) {
     const externalOffers = (options.externalOffers ?? []).filter((eo) => eo.id !== offer.id);
     if (externalOffers.length === 0 && currentUnownedGroups.length <= 10) {
       // Legacy standalone call with no external offer context: exact full enumeration up to 10 groups
@@ -392,7 +423,6 @@ export function buildCompleteQuotes(
 function getEffectiveSolverOffers(
   game: GameRecord,
   region: StoreRegion,
-  directOwnedSet: Set<string>,
   effectiveOwnedSet: Set<string>,
   missingTargetSet: Set<string>,
   manualQuotes: ManualQuotesMap,
@@ -413,38 +443,14 @@ function getEffectiveSolverOffers(
   let hasIncompleteCoverage = false;
   let usesManual = false;
 
-  const externalFootprints: ExternalOfferFootprint[] = game.offers
-    .filter((o) => !excludedIds.has(o.id))
-    .map((o) => {
-      const s = new Set<string>();
-      for (const g of o.grants) {
-        s.add(g.entitlementId);
-        for (const childId of entById.get(g.entitlementId)?.includes ?? []) {
-          s.add(childId);
-        }
-      }
-      return { id: o.id, grantIds: s };
-    });
+  const includes = new Map(game.entitlements.map(e => [e.id, e.includes ?? []]));
 
   for (const offer of game.offers) {
-    if (excludedIds.has(offer.id)) continue;
+    if (excludedIds.has(offer.id)||offer.blockedBy&&effectiveOwnedSet.has(offer.blockedBy)) continue;
 
     // Expand grants through verified entitlement includes as well
     const rawGrantIds = offer.grants.map((g) => g.entitlementId);
-    const expandedGrantSet = new Set<string>(rawGrantIds);
-    for (const gid of rawGrantIds) {
-      for (const childId of entById.get(gid)?.includes ?? []) {
-        expandedGrantSet.add(childId);
-      }
-    }
-    const grantIds = [...expandedGrantSet];
-
-    // Prevent re-buying the exact non-repeatable pass/wrapper the user already directly owns
-    const ownsDirectWrapper = rawGrantIds.some((gid) => {
-      const e = entById.get(gid);
-      return Boolean(e?.includes?.length && directOwnedSet.has(gid));
-    });
-    if (ownsDirectWrapper) continue;
+    const grantIds = [...expandGrants(rawGrantIds, includes)];
 
     // Never treat an empty-grant offer as "already owned" or purchasable; flag coverage incomplete when unverified.
     if (grantIds.length === 0) {
@@ -464,6 +470,13 @@ function getEffectiveSolverOffers(
     const touchesMissing = grantIds.some((id) => missingTargetSet.has(id));
     const manualKey = `${region}:${offer.id}`;
     const manualEntry = manualQuotes[manualKey];
+    const missing = grantIds.filter((k) => !effectiveOwnedSet.has(k)).sort();
+    const bound = manualEntry?.missingIds;
+    const matches =
+      offer.offerKind !== 'complete' ||
+      (Array.isArray(bound)
+        ? bound.length === missing.length && [...bound].sort().every((k, i) => k === missing[i])
+        : !game.storeScope);
 
     if (offer.offerKind === 'together' && touchesMissing && grantIds.some((id) => effectiveOwnedSet.has(id))) {
       warnings.push({
@@ -475,8 +488,12 @@ function getEffectiveSolverOffers(
       });
     }
 
+    const snap = offer.prices[region];
+    if (offer.purchaseEligibility === 'unverified' && touchesMissing) hasIncompleteCoverage = true;
     if (
+      snap?.purchasable !== false &&
       manualEntry &&
+      matches &&
       manualEntry.region === region &&
       manualEntry.currency === regionMeta.currency &&
       Number.isSafeInteger(manualEntry.priceMinor) &&
@@ -486,9 +503,11 @@ function getEffectiveSolverOffers(
       solverOffers.push({
         id: offer.id,
         items: grantIds,
-        kind: offer.offerKind === 'complete' ? 'fixed' : offer.offerKind,
-        price: manualEntry.priceMinor,
+        kind: offer.offerKind === 'complete' && !bound ? 'fixed' : offer.offerKind,
+        price: offer.offerKind === 'complete' && bound ? null : manualEntry.priceMinor,
+        quotes: offer.offerKind === 'complete' && bound ? [{ missing, price: manualEntry.priceMinor }] : undefined,
         requires: offer.requires,
+        blockedBy: offer.blockedBy,
         region,
         currency: regionMeta.currency,
         available: true,
@@ -508,8 +527,7 @@ function getEffectiveSolverOffers(
       continue;
     }
 
-    const snap = offer.prices[region];
-    if (!snap) {
+    if (!snap || snap.region !== region || snap.currency !== regionMeta.currency) {
       if (touchesMissing) {
         hasIncompleteCoverage = true;
         warnings.push({
@@ -569,7 +587,7 @@ function getEffectiveSolverOffers(
       }
       const { quotes, completeItems, freeItems, exactCurrentPrice } = buildCompleteQuotes(offer, snap, effectiveOwnedSet, {
         isEntitlementFree: (id) => Boolean(entById.get(id)?.isFree),
-        externalOffers: externalFootprints,
+        includes, groupsOnly: true,
       });
       if (exactCurrentPrice === null || (completeItems.length === 0 && quotes.length === 0)) {
         if (touchesMissing) {
@@ -592,7 +610,7 @@ function getEffectiveSolverOffers(
         quotes: quotes.length > 0 ? quotes : undefined,
         completeItems: completeItems.length > 0 ? completeItems : undefined,
         freeItems: freeItems.length > 0 ? freeItems : undefined,
-        requires: offer.requires,
+        requires: offer.requires, blockedBy:offer.blockedBy,
         region,
         currency: regionMeta.currency,
         available: true,
@@ -620,7 +638,8 @@ function getEffectiveSolverOffers(
       continue;
     }
 
-    if (snap.priceMinor === null || !Number.isSafeInteger(snap.priceMinor) || snap.priceMinor < 0) {
+    if (snap.priceMinor === null || !Number.isSafeInteger(snap.priceMinor) || snap.priceMinor < 0 ||
+        (snap.priceMinor === 0 && !grantIds.every(id => entById.get(id)?.isFree))) {
       if (touchesMissing) {
         hasIncompleteCoverage = true;
         warnings.push({
@@ -647,7 +666,7 @@ function getEffectiveSolverOffers(
       items: grantIds,
       kind: offer.offerKind,
       price: snap.priceMinor,
-      requires: offer.requires,
+      requires: offer.requires, blockedBy:offer.blockedBy,
       region,
       currency: regionMeta.currency,
       available: true,
@@ -667,6 +686,7 @@ function getEffectiveSolverOffers(
       promoLabel: snap.promoLabel,
       sourceLabel: snap.sourceLabel,
       sourceUrl: snap.sourceUrl,
+      isEstimated: snap.isEstimated || offer.purchaseEligibility === 'unverified',
       note: hasUnverifiedMembership
         ? `${snap.conditionNote ? snap.conditionNote + ' ' : ''}部分包含关系待人工复核。`
         : snap.conditionNote,
@@ -686,7 +706,7 @@ function summarizePlanSteps(paidCount: number, freeCount: number): string {
 function buildPlanObject(
   id: string,
   label: string,
-  result: { cost: number; ids: string[]; exhaustive: boolean; extraItems: string[]; duplicateItems: string[] },
+  result: { cost: number; ids: string[]; stepPrices: number[]; exhaustive: boolean; extraItems: string[]; duplicateItems: string[] },
   infoById: Map<string, PricedOfferInfo>,
   missingIds: string[],
   region: StoreRegion,
@@ -703,10 +723,10 @@ function buildPlanObject(
   let usesEstimated = false;
   let latestTs: string | undefined;
 
-  for (const offerId of result.ids) {
+  for (const [i, offerId] of result.ids.entries()) {
     const info = infoById.get(offerId);
     if (!info) continue;
-    offers.push(info);
+    offers.push({ ...info, priceMinor: result.stepPrices[i] });
     if (info.isManual) usesManual = true;
     if (info.isEstimated) usesEstimated = true;
     if (info.fetchedAt && (!latestTs || info.fetchedAt > latestTs)) {
@@ -773,7 +793,6 @@ export function buildRecommendation(
 ): RecommendationReport {
   const regionMeta = REGION_CONFIG[region];
   const ownership = resolveEffectiveOwned(game, directOwnedIds);
-  const directOwnedSet = new Set(ownership.directIds);
   const effectiveOwnedSet = new Set(ownership.effectiveIds);
   const uniqueTarget = [...new Set(targetIds)];
   const missingIds = uniqueTarget.filter((id) => !effectiveOwnedSet.has(id));
@@ -784,7 +803,9 @@ export function buildRecommendation(
   const entById = new Map(game.entitlements.map((e) => [e.id, e]));
 
   const hasPartialTrust =
-    game.dataTrust === 'partial' ||
+    (game.catalogMode==='dynamic' && uniqueTarget.length===1 && uniqueTarget[0]===game.baseEntitlementId &&
+      game.entitlements.some(e=>!e.isCrossGame && (e.category==='gameplay'||e.category==='season_pass'))) ||
+    game.dataTrust === 'partial' || game.dataTrust === 'estimated' ||
     Boolean(game.unknownContents && game.unknownContents.length > 0) ||
     game.offers.some(
       (o) =>
@@ -839,13 +860,13 @@ export function buildRecommendation(
   const baseEval = getEffectiveSolverOffers(
     game,
     region,
-    directOwnedSet,
     effectiveOwnedSet,
     missingSet,
     manualQuotes,
     nowMs,
   );
   const primaryRes = solveDetailed({
+    catalogBase:game.storeScope?game.baseEntitlementId:undefined,
     owned: ownership.effectiveIds,
     target: uniqueTarget,
     region,
@@ -943,6 +964,7 @@ export function buildRecommendation(
       if (skipItems.some((item) => coverCountByTarget.get(item) === 1)) continue;
       const altOffers = baseEval.solverOffers.filter((so) => so.id !== skipId);
       const altRes = solveDetailed({
+        catalogBase:game.storeScope?game.baseEntitlementId:undefined,
         owned: ownership.effectiveIds,
         target: uniqueTarget,
         region,
@@ -992,6 +1014,7 @@ export function buildRecommendation(
       if (dupOffers.size > 0) {
         const altOffers = baseEval.solverOffers.filter((so) => !dupOffers.has(so.id));
         const altRes = solveDetailed({
+          catalogBase:game.storeScope?game.baseEntitlementId:undefined,
           owned: ownership.effectiveIds,
           target: uniqueTarget,
           region,
@@ -1059,6 +1082,8 @@ export function getCategoryLabel(category: Entitlement['category']): string {
       return '剧情扩展';
     case 'gameplay':
       return '玩法 / 地图 / 角色';
+    case 'cosmetic_bundle':
+      return '外观组合（含消耗品）';
     case 'cosmetic':
       return '纯外观';
     case 'audio_art':
@@ -1085,7 +1110,7 @@ export function getBaseCardPriceInfo(game: GameRecord, region: StoreRegion): {
   const isConsolidated = baseOffer?.nameZh.includes('决定版') || baseOffer?.nameEn.includes('Definitive Edition');
   return {
     label: isConsolidated ? '决定版' : '本体',
-    priceMinor: snap?.priceMinor ?? null,
+    priceMinor: currentQuote(snap, region, Date.now()) && (snap.priceMinor > 0 || game.entitlements.find(e=>e.id===game.baseEntitlementId)?.isFree) ? snap.priceMinor : null,
     currency: REGION_CONFIG[region].currency,
   };
 }

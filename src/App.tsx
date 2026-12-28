@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GAMES, getGameByAppId } from './data/catalog';
-import type { GoalId, ManualQuotesMap, StoreRegion } from './types/catalog';
+import type { GameRecord, GoalId, ManualQuotesMap, StoreRegion } from './types/catalog';
 import { MULTI_REGION_META } from './lib/regions';
 import {
   getDlcStatusKey,
@@ -20,6 +20,7 @@ import { NavBar } from './components/NavBar';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
 import { GamePage } from './pages/GamePage';
+import { sharedLicenses } from './solver/catalogSelection';
 import { DynamicGamePage } from './pages/DynamicGamePage';
 import { SubOrBundlePage } from './pages/SubOrBundlePage';
 import { FavoritesPage } from './pages/FavoritesPage';
@@ -168,10 +169,10 @@ export function App({ initialPath, initialSearch }: AppProps) {
       document.title = '收藏与最近查看 · TheWYJ Steam 选购助手';
     } else if (currentGame) {
       document.title = `${currentGame.nameZh} 版本与 DLC 怎么买 · TheWYJ`;
-    } else {
-      document.title = '未收录或页面不存在 · TheWYJ Steam 选购助手';
+    } else if (!currentAppId && !subBundleMatch) {
+      document.title = '页面不存在 · TheWYJ Steam 选购助手';
     }
-  }, [path, currentGame]);
+  }, [path, currentGame, currentAppId, subBundleMatch?.[0]]);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -195,9 +196,75 @@ export function App({ initialPath, initialSearch }: AppProps) {
     setSearch(nextSearch);
   };
 
+  const hint =
+    new URLSearchParams(search).get('launcher') ??
+    String((currentAppId && userState.launchers?.[currentAppId]) || '');
+  const launcherId =
+    /^[1-9]\d{0,9}$/.test(hint) && Number(hint) <= 4294967295 && Number(hint) !== currentAppId
+      ? Number(hint)
+      : undefined;
   const isTrialMode = Boolean(trialSession && currentGame && trialSession.appId === currentGame.appId);
   const activeRegion = isTrialMode ? trialSession!.region : userState.region;
   const activeManualQuotes = isTrialMode ? trialSession!.manualQuotes : userState.manualQuotes;
+
+  const [regional, setRegional] = useState<Record<string, GameRecord>>({});
+  const [refresh, setRefresh] = useState(0);
+  const [failed, setFailed] = useState<number[]>([]);
+  const [favoriteLimit, setFavoriteLimit] = useState(10);
+  const favoriteKey = path === '/saved/' ? userState.favorites.slice(0, favoriteLimit).join(',') : '';
+  useEffect(() => {
+    if (!hydrated || (!currentGame && path !== '/saved/')) return;
+    const controller = new AbortController();
+    const requested = currentGame
+      ? [currentGame.appId]
+      : [
+          ...new Set([
+            ...GAMES.slice(0, 2).map((g) => g.appId),
+            ...favoriteKey.split(',').filter(Boolean).map(Number),
+            ...GAMES.slice(2).map((g) => g.appId),
+          ]),
+        ];
+    setFailed([]);
+    const run = async () => {
+      for (const id of requested) {
+        if (controller.signal.aborted) return;
+        const host = userState.launchers?.[id];
+        const timeout = AbortSignal.timeout(host || !currentGame ? 45_000 : 25_000);
+        try {
+          const res = await fetch('/api/games/' + (host ?? id) + '?region=' + activeRegion, {
+            signal: AbortSignal.any([controller.signal, timeout]),
+          });
+          const data = (await res.json()) as {
+            game?: GameRecord;
+            region?: StoreRegion;
+            payload?: { region?: StoreRegion };
+          };
+          const game = host
+            ? data.game?.storeScope?.titles?.find((g) => g.appId === id && g.storeScope?.launcherId === host)
+            : data.game;
+          if (!res.ok || !game || game.appId !== id || (data.region ?? data.payload?.region) !== activeRegion)
+            throw new Error('Missing regional listing');
+          if (controller.signal.aborted) return;
+          setRegional((prev) => ({ ...prev, [activeRegion + ':' + id]: game }));
+        } catch {
+          if (controller.signal.aborted) return;
+          setFailed((prev) => [...prev, id]);
+        }
+      }
+    };
+    void run();
+    const timer = window.setTimeout(() => setRefresh((x) => x + 1), 15 * 60_000);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [hydrated, currentGame, path, activeRegion, favoriteKey, refresh, userState.launchers]);
+  const savedCatalog = useMemo(() => {
+    const ids = new Set([...GAMES.map((g) => g.appId), ...userState.favorites]);
+    return [...ids]
+      .map((id) => regional[activeRegion + ':' + id] ?? getGameByAppId(id))
+      .filter((g): g is GameRecord => !!g&&!g.storeScope?.titles);
+  }, [regional, activeRegion, userState.favorites]);
 
   const handleSelectGame = (appId: number) => {
     navigate(`/game/${appId}/`);
@@ -364,7 +431,7 @@ export function App({ initialPath, initialSearch }: AppProps) {
     notify(status === 'owned' ? '已标记为已拥有' : status === 'unowned' ? '已确认未购买' : '已标记为未知');
   };
 
-  const handleSaveManualQuote = (offerId: string, priceMinor: number | null) => {
+  const handleSaveManualQuote = (offerId: string, priceMinor: number | null,missingIds?:string[]) => {
     const key = `${activeRegion}:${offerId}`;
     if (isTrialMode) {
       setTrialSession((prev) => {
@@ -377,7 +444,7 @@ export function App({ initialPath, initialSearch }: AppProps) {
           nextQuotes[key] = {
             region: prev.region,
             currency: MULTI_REGION_META[prev.region].currency,
-            priceMinor,
+            priceMinor,missingIds,
             updatedAt: new Date().toISOString(),
           };
           notify('已应用试算报价');
@@ -396,7 +463,7 @@ export function App({ initialPath, initialSearch }: AppProps) {
         nextQuotes[key] = {
           region: prev.region,
           currency: MULTI_REGION_META[prev.region].currency,
-          priceMinor,
+          priceMinor,missingIds,
           updatedAt: new Date().toISOString(),
         };
         notify('已保存本地报价');
@@ -431,12 +498,19 @@ export function App({ initialPath, initialSearch }: AppProps) {
           />
         ) : path === '/saved/' ? (
           <FavoritesPage
-            games={GAMES}
+            games={savedCatalog}
+            favoriteLimit={favoriteLimit}
+            onMore={()=>setFavoriteLimit(x=>x+10)}
+            failed={failed}
+            onRetry={()=>setRefresh(x=>x+1)}
             region={activeRegion}
             favoriteIds={userState.favorites}
             recentIds={userState.recent}
             recentItems={userState.recentItems}
-            savedGames={userState.games}
+            savedGames={Object.fromEntries(savedCatalog.map(g=>{
+              const state=resolveSelectionWithImportedLibrary(g.appId);
+              return [g.appId,{...state,ownedIds:[...new Set([...state.ownedIds,...sharedLicenses(g,userState.games).keys()])]}];
+            }))}
             manualQuotes={userState.manualQuotes}
             importedLibrary={userState.importedLibrary}
             onSaveLibrary={handleSaveLibrary}
@@ -462,7 +536,12 @@ export function App({ initialPath, initialSearch }: AppProps) {
           />
         ) : currentGame ? (
           <GamePage
-            game={currentGame}
+            key={currentGame.appId}
+            game={failed.includes(currentGame.appId)
+              ? {...(regional[activeRegion+':'+currentGame.appId]??currentGame), dataTrust:'partial'}
+              : regional[activeRegion+':'+currentGame.appId]??currentGame}
+            priceRefreshFailed={failed.includes(currentGame.appId)}
+            onRefresh={()=>setRefresh(x=>x+1)}
             region={activeRegion}
             selection={currentSelection}
             isTrialMode={isTrialMode}
@@ -481,6 +560,10 @@ export function App({ initialPath, initialSearch }: AppProps) {
           />
         ) : currentAppId ? (
           <DynamicGamePage
+            key={activeRegion+':'+currentAppId+':'+(launcherId??'')+search}
+            share={parseShareParams(search)}
+            launcherId={launcherId}
+            savedGames={userState.games}
             appId={currentAppId}
             region={activeRegion}
             selection={resolveSelectionWithImportedLibrary(currentAppId)}
@@ -512,7 +595,7 @@ export function App({ initialPath, initialSearch }: AppProps) {
                 return { ...prev, favorites };
               })
             }
-            onSaveManualQuote={(offerId, priceMinor) => {
+            onSaveManualQuote={(offerId, priceMinor,missingIds) => {
               const key = `${activeRegion}:${offerId}`;
               setUserState((prev) => {
                 const nextQuotes = { ...prev.manualQuotes };
@@ -523,7 +606,7 @@ export function App({ initialPath, initialSearch }: AppProps) {
                   nextQuotes[key] = {
                     region: prev.region,
                     currency: MULTI_REGION_META[prev.region].currency,
-                    priceMinor,
+                    priceMinor,missingIds,
                     updatedAt: new Date().toISOString(),
                   };
                   notify('已保存本地报价');
@@ -533,9 +616,10 @@ export function App({ initialPath, initialSearch }: AppProps) {
             }}
             onNavigate={navigate}
             onNotify={notify}
-            onRecordRecent={(id, title) =>
+            onRecordRecent={(id, title, verifiedLauncherId) =>
               setUserState((prev) => ({
                 ...prev,
+                launchers:verifiedLauncherId?{...prev.launchers,[id]:verifiedLauncherId}:prev.launchers,
                 recent: [id, ...prev.recent.filter((x) => x !== id)].slice(0, 10),
                 recentItems: [
                   { appId: id, title, visitedAt: new Date().toISOString() },
@@ -546,6 +630,7 @@ export function App({ initialPath, initialSearch }: AppProps) {
           />
         ) : subBundleMatch ? (
           <SubOrBundlePage
+            key={activeRegion+path}
             kind={subBundleMatch[1] as 'sub' | 'bundle'}
             id={Number.parseInt(subBundleMatch[2], 10)}
             region={activeRegion}

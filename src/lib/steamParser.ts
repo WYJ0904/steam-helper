@@ -41,6 +41,7 @@ export interface RawBundleData {
 }
 
 export interface ExtractedBundleInfo {
+  promoEndsAt?: string;
   id: number;
   title: string;
   description?: string;
@@ -54,6 +55,8 @@ export interface ExtractedBundleInfo {
 }
 
 export interface ExtractedPackageInfo {
+  sourceUrl?: string;
+  promoEndsAt?: string;
   id: number;
   name: string;
   currency: string | null;
@@ -79,6 +82,18 @@ export interface ExtractedDlcInfo {
   initialPriceMinor: number | null;
   discountPercent: number;
   packages: number[];
+  referenceOnly?: boolean;
+  comingSoon?: boolean;
+  subscriptionOnly?: boolean;
+  storyEvidence?: boolean;
+  mediaExtras?: boolean;
+  includedExpansionName?:string;
+  declaredSeasonGrant?: boolean;
+  packageMembers?: {appid:number;name:string;parentAppId:number}[];
+  packageTitle?:string;
+  inclusionText?: string;
+  listedPackages?: number[];
+  promoEndsAt?: string;
   /** True when Steam store HTML was fetched and checked for DLC bubble & prerequisite wording */
   htmlPrerequisiteChecked?: boolean;
   /** Base AppID pointed to by Steam HTML `game_area_dlc_bubble`, if present */
@@ -92,12 +107,14 @@ export interface ExtractedDlcInfo {
 }
 
 export interface CatalogItemMeta {
+  storyEvidence?:boolean;
+  parentAppId?: number;
   name?: string;
   appType?: string;
 }
 
 const STORY_DESC_RE =
-  /(story\s+campaign|story\s+add-on|campaign\s+add-on|campaign\s+expansion|two\s+new\s+story|four\s+story|new\s+story|story\s+missions?|episodes?\b|story\s+arcs?|expansion\s+pass|主线剧情|主線劇情|剧情扩展|劇情擴展|剧情战役|劇情戰役|战役扩展|全新资料片|全新資料片|全新故事|故事单元|故事任務|遊戲世界故事|两段冒险|新剧情|新故事|第[12一二]章|扩展包|擴展包|新区域、任务和人物|全新的主要行动|第二部\s*dlc)/i;
+  /(main\s+story|new\s+campaigns?\b|story\s+campaign|story\s+expansion|story\s+add-on|campaign\s+add-on|campaign\s+expansion|two\s+new\s+story|four\s+story|new\s+story|story\s+missions?|episodes?\b|story\s+arcs?|expansion\s+pass|主线剧情|主線劇情|剧情扩展|劇情擴展|剧情战役|劇情戰役|战役扩展|全新资料片|全新資料片|全新故事|故事单元|故事任務|遊戲世界故事|两段冒险|新剧情|新故事|第[12一二]章|扩展包|擴展包|新区域、任务和人物|全新的主要行动|第二部\s*dlc)/i;
 
 const COSMETIC_ONLY_RE =
   /(cosmetic\s+pack|skin\s+pack|outfit\s+pack|complete\s+cosmetic|all\s+cosmetics|hd\s*textures?|texture\s*pack|装饰包|完整装饰包|外观包|皮肤包|服装包|高清材质|材质包)/i;
@@ -239,7 +256,7 @@ export function classifyEditionTier(
   grantsBaseApp: boolean = true,
 ): EditionTier {
   const n = name.toLowerCase();
-  if (/(free demo|demo\b|free trial|trial version|试玩|免费体验)/.test(n)) {
+  if (/(\bdemo\b|free (?:trial|week(?:end)?)\b|trial version|play for free weekend|试玩|免费体验|免费周末|周末免费|限时畅玩|限時免費)/.test(n)) {
     return 'demo';
   }
   // Check upgrade BEFORE deluxe so "Deluxe Upgrade" / "Premium Edition Upgrade" / "豪华版升级" is 'upgrade', NOT 'deluxe'!
@@ -252,7 +269,8 @@ export function classifyEditionTier(
     }
     return 'dlc';
   }
-  if (/(part\s*one|part\s*1\b|episode\s*1\b|chapter\s*1\b|starter\s*pack|intro\s*pack|prologue|第一部分|第一章|入门版|序章)/.test(n)) {
+  if (parentAppTitle && n.trim() === parentAppTitle.toLowerCase().trim()) return 'base';
+  if (/(\b(?:part|episode|chapter)\s*(?:one|two|three|\d+)\b(?!\s*[-–]\s*\d)|starter\s*pack|intro\s*pack|prologue|第[一二三四五六七八九十\d]+(?:部分|章)|入门版|序章)/.test(n)) {
     return 'partial';
   }
   if (/(pandora|trilogy|saga|anthology|collection|legends of|twin\s*pack|double\s*pack|dual\s*pack|合集|三部曲|典藏合集|系列同捆|双作)/.test(n)) {
@@ -262,7 +280,7 @@ export function classifyEditionTier(
   // DMC5 + Vergil, SFV + Season 5) as cross-game 'collection' solely on `' + '` title syntax!
   // True cross-game packages are promoted to 'collection' by explicit collection keywords above OR
   // by `pkg.apps` AppID / catalog `app_type === 'game'` verification in `buildDynamicGameRecord`.
-  if (/(super\s*deluxe|deluxe|gold|ultimate|definitive|complete|goty|game of the year|premium|collector|year\s*\d+\s*edition|special\s*edition|apex\s*edition|enhanced\s*edition|anniversary\s*edition|royal\s*edition|legendary\s*edition|豪华|黄金|终极|决定版|年度版|完全版|\s+\+\s+|\+\s*season\s*pass|\+\s*expansion|\+\s*季票)/.test(n)) {
+  if (/(super\s*deluxe|deluxe|gold|ultimate|definitive|complete|goty|game of the year|premium|collector|year\s*\d+\s*edition|special\s*edition|apex\s*edition|enhanced\s*edition|anniversary\s*edition|royal\s*edition|legendary\s*edition|豪华|高级版|黄金|终极|决定版|年度版|完全版|\s+\+\s+|\+\s*season\s*pass|\+\s*expansion|\+\s*季票)/.test(n)) {
     return 'deluxe';
   }
   if (parentAppTitle && n.replace(/[™®:：\s-]/g, '') === parentAppTitle.toLowerCase().replace(/[™®:：\s-]/g, '')) {
@@ -280,6 +298,7 @@ export function classifyDlcCategory(name: string, shortDescription?: string): En
   if (/(soundtrack|\bost\b|artbook|digital art|music|原声|音乐集|设定集|画册)/.test(n)) {
     return 'audio_art';
   }
+  if (/starter (?:pack|bundle)/.test(n) && /credits?|points?|currency|点数|货币/.test(d))return 'consumable';
   if (/(voucher|ticket|resource|boost|currency|token|credit|shortcut\s*kit|time\s*saver|starter\s*bundle|捷径同捆|捷径装备|新手包|改造券|兑换券|补给|物资包|货币)/.test(n)) {
     return 'consumable';
   }
@@ -299,7 +318,7 @@ export function classifyDlcCategory(name: string, shortDescription?: string): En
   ) {
     return 'cosmetic';
   }
-  if (/(expansion|story|campaign|episode|chapter|director's\s*cut|资料片|剧情|故事|第[12一二]章|战役|导演剪辑版)/.test(n) || STORY_DESC_RE.test(d)) {
+  if (/(\b(?:story|campaign|episode|chapter)\b|access pass\b.{1,80}\bexpansion\b|director's\s*cut|剧情|故事|第[12一二]章|战役|导演剪辑版)/.test(n) || STORY_DESC_RE.test(d)) {
     return 'story';
   }
   return 'gameplay';
@@ -649,10 +668,241 @@ function summarizePackagePlayability(
   return { playability: 'requires_base', grantsBaseCampaign: false, purchaseEligibility: 'verified_required' };
 }
 
-/**
- * Single unified helper used by BOTH initial parse (`buildDynamicGameRecord`)
- * AND sequential batch loading (`mergeDlcBatchIntoGame`).
- */
+function editionCode(title: string) {
+  if (/高级版|\bpremium edition\b/i.test(title)) return 'premium';
+  if (/黄金版|\bgold edition\b/i.test(title)) return 'gold';
+  if (/终极版|\bultimate edition\b/i.test(title)) return 'ultimate';
+  if (/完全版|\bcomplete edition\b/i.test(title)) return 'complete';
+  if (/豪华版|\bdeluxe edition\b/i.test(title)) return 'deluxe';
+  return '';
+}
+
+// Only take affirmative inclusion statements from their own edition section.
+// Unscoped mentions and marketing links are not membership evidence.
+export function extractPassEditions(raw: unknown) {
+  if (typeof raw !== 'string') return [];
+  const keys = new Set<string>();
+  for (const part of raw
+    .slice(0, 48000)
+    .split(/<h1\b[^>]*>/i)
+    .slice(1, 16)) {
+    const [heading, html] = part.split(/<\/h1>/i);
+    const code = editionCode(heading);
+    if (!code || !html) continue;
+    const text = html
+      .slice(0, 3500)
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 300);
+    if (/不(?:含|包)|另购|另售|does not|not included|sold separately|excludes/i.test(text)) continue;
+    if (/(?:包含|包括|内含)[^。！？]{0,95}季票|\bincludes?\b[^.!?]{0,110}\bseason pass\b/i.test(text))
+      keys.add(code);
+  }
+  return [...keys];
+}
+
+export type NamedExpansion = { edition: string; name: string };
+
+export function extractExpansionEditions(raw: unknown): NamedExpansion[] {
+  if (typeof raw !== 'string') return [];
+  const results: NamedExpansion[] = [];
+  for (const part of raw
+    .slice(0, 48000)
+    .split(/<h1\b[^>]*>/i)
+    .slice(1, 16)) {
+    const [heading, body] = part.split(/<\/h1>/i);
+    const edition = editionCode(heading);
+    if (!edition || !body) continue;
+    const text = body
+      .slice(0, 3600)
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (
+      !/包括|包含|内含|\bincludes?\b/i.test(text) ||
+      /不(?:含|包)|另购|另售|does not|not included|sold separately|excludes/i.test(text)
+    )
+      continue;
+    for (const line of text.split(/\s+[-–]\s*/u).slice(1, 18)) {
+      const name =
+        line.match(/^《([^》]{2,100})》(?:大型)?扩展包/)?.[1] ??
+        line.match(/^(.{3,90}?)\s+(?:major\s+)?expansion(?:\b|$)/i)?.[1];
+      if (name && !/season pass|季票|subscription|[<>]/i.test(name)) results.push({ edition, name });
+    }
+  }
+  return results.slice(0, 24);
+}
+
+export function storyEvidence(text: unknown) {
+  if (typeof text !== 'string') return false;
+  const plain = text
+    .slice(0, 5000)
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ');
+  if (
+    /(?:另一段|未曾|全新|主线|延续|未能诉说的).{0,12}故事|本篇.{0,14}(?:描绘|讲述)|(?:事件|冒险|故事)的结局|披露.{0,30}(?:黑暗史|过往)|体验.{0,10}事情的经过|揭开.{0,30}故事/.test(
+      plain,
+    )
+  )
+    return true;
+  return /\b(?:additional episode|additional installment|ultimate fate|experience the events|further secrets|new (?:faction )?quests?|new storyline|story continues|story missions?|campaign add-on|full campaign|new narrative content|embark on a new adventure|(?:continue|complete) (?:\w+ ){1,4}saga|bonus quest)\b|(?:investigate|unravel|uncover)\b.{0,65}\b(?:mystery|secrets?|curse)|\b(?:expansion|extension)\b.{0,150}\b(?:quest|journey|mission|campaign)\b/i.test(
+    plain,
+  );
+}
+
+const cleanTitle = (s: string) =>
+  s
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/^the\s+/i, '')
+    .replace(/[^\p{L}\d]+/gu, '');
+
+export function declaredSeasonGrant(text: unknown, fullName: unknown) {
+  if (typeof text !== 'string' || typeof fullName !== 'string' || cleanTitle(fullName).length < 4) return false;
+  const clause = text
+    .slice(0, 1200)
+    .replace(/<[^>]+>/g, ' ')
+    .match(/(?:^|[.,;!]\s*)\s*included (?:in|with) (?:the )?([^.,;!\n]{1,110})\s+season pass\b/i);
+  return !!clause && cleanTitle(clause[1]) === cleanTitle(fullName);
+}
+
+export function isContentWrapper(name: string) {
+  return (
+    classifyDlcCategory(name) === 'season_pass' ||
+    /(?:deluxe|bonus)\s+(?:extras|content|pack)|豪华版附加内容/i.test(name)
+  );
+}
+
+// Match only affirmative inclusion lists to unique same-parent DLC.
+function applyPassLists(entMap: Map<string, Entitlement>, dlcs: ExtractedDlcInfo[], parent: number) {
+  const norm = (s: string) =>
+    s
+      .replace(/^the\s+/i, '')
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[^\p{L}\d]+/gu, '');
+  for (const pass of dlcs) {
+    const entitlement = entMap.get('app/' + pass.appid);
+    if (
+      !pass.inclusionText ||
+      !entitlement ||
+      !isContentWrapper(pass.name) ||
+      entitlement.isCrossGame ||
+      (pass.fullgameAppId ?? pass.parentAppId) !== parent
+    )
+      continue;
+    const html = pass.inclusionText.slice(0, 12000).replace(/(?:<br\s*\/?>\s*){2,}/gi, '<br>');
+    const list = html.match(
+      /(?:(?:season|expansion)\s+pass(?:\s+\d+)?|(?:deluxe|bonus)\s+(?:bonus\s+)?content\s+pack)\s+(?:includes|contains)\s*:(?:\s|<\/?[^>]{1,100}>){0,8}?<ul\b[^>]*>([\s\S]{0,5000}?)<\/ul>/i,
+    )?.[1];
+    const bullets = html.match(
+      /(?:(?:season|expansion)\s+pass(?:,\s+which)?\s+includes(?:\s+([^:<]{1,115}))?|^\s*includes|^year\s+\d+\s+season pass[^:]{1,170}dlcs to be released[^:]{0,80}):\s*((?:<br\s*\/?>(?:\s|&nbsp;)*[-–•]\s*[^<]{1,600}){1,24})/i,
+    );
+    const paragraphs = html.match(
+      /season pass (?:secures|gives) you access to [^:<]{1,110}:<\/p>((?:\s*<p\b[^>]*>[^<]{0,400}<\/p>){1,24})/i,
+    );
+    const numbered = html.match(
+      /includes (?:the )?\d{1,2} (?:official )?expansions:\s*<\/p>((?:\s*<p\b[^>]*>\s*[•–-][^<]{1,500}<\/p>){1,24})/i,
+    )?.[1];
+    const labeled = numbered ? [...numbered.matchAll(/[•–-]\s*([^:<]{2,100}):([^<]*)<\/p>/gi)] : [];
+    const explicitRows = labeled.map((m) => m[1]);
+    const narrativeTitles = new Set(labeled.filter((m) => storyEvidence(m[2])).map((m) => norm(m[1])));
+    const headings = pass.inclusionText
+      .slice(0, 12000)
+      .split(
+        /season pass (?:featuring [^:<>]{1,130}:|and get access to the following (?:additional )?content[.:])/i,
+      )[1]
+      ?.split(/(?:<br\s*\/?>\s*){2,}/i)
+      .map((section) => section.split(/<br\s*\/?>/i)[0].trim())
+      .filter(
+        (section) => section.length >= 5 && section.length < 110 && !/[!?]|\.$|^note:|^warning:/i.test(section),
+      );
+    const entries = explicitRows.length
+      ? explicitRows
+      : headings?.length
+        ? headings
+        : list
+          ? [...list.matchAll(/<li\b[^>]*>([\s\S]{1,600}?)<\/li>/gi)].map((x) => x[1])
+          : paragraphs
+            ? [...paragraphs[1].matchAll(/<p\b[^>]*>([^<]+)<\/p>/gi)].map((x) => x[1])
+            : (bullets?.[2]
+                .split(/<br\s*\/?>/i)
+                .map((x) => x.trim().replace(/^[-–•]\s*/, ''))
+                .filter(Boolean) ?? []);
+    if (!entries.length) continue;
+    const normalized: { key: string; story: boolean }[] = [];
+    for (const row of entries) {
+      const plain = row
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&(?:rsquo|apos|#39);/gi, "'")
+        .replace(/&amp;/gi, '&')
+        .trim();
+      if (/\b(?:not|exclude[ds]?|sold separately|except)\b/i.test(plain)) continue;
+      const title = norm(
+        plain
+          .replace(/\s+(?:campaign|content|story)\s+add[- ]on\b.*$/i, '')
+          .replace(/\s*\(Q[1-4]\s+\d{4}\)$/i, '')
+          .replace(/^(.+?)\s+expansion:\s+.+$/i, '$1')
+          .replace(/^([^:]+):(.+)$/, (full, prefix) => (bullets?.[1] ? prefix : full)),
+      );
+      if (title.length < 5) continue;
+      const story =
+        /\b(?:campaign|story)\b/i.test(plain + ' ' + (bullets?.[1] ?? '')) ||
+        narrativeTitles.has(title) ||
+        Boolean(paragraphs && /expansion:\s|mission pack/i.test(plain));
+      normalized.push({ key: title, story });
+    }
+    if (normalized.length)
+      entitlement.inclusionList = { entries: normalized.slice(0, 32), resolved: [], count: entries.length };
+  }
+  const candidates = [...entMap.values()].filter(
+    (e) =>
+      e.parentAppId === parent &&
+      !e.isCrossGame &&
+      e.category !== 'season_pass' &&
+      e.category !== 'unknown' &&
+      e.category !== 'base' &&
+      !isUnverifiedOwnershipLabel(e.evidence.sourceLabel),
+  );
+  for (const ent of entMap.values()) {
+    const source = ent.inclusionList;
+    if (!source || ent.isCrossGame || ent.parentAppId !== parent) continue;
+    const series = norm(ent.nameEn.replace(/\s*(?:season|expansion)\s+pass.*$/i, ''));
+    const fixed = (ent.includes ?? []).filter((x) => !source.resolved.includes(x));
+    const found = new Set<string>();
+    for (const { key, story } of source.entries) {
+      const matches = candidates.filter(
+        (c) =>
+          c.id !== ent.id &&
+          !c.inclusionList &&
+          [c.nameZh, c.nameEn].some(
+            (name) =>
+              norm(name) === key ||
+              (series.length >= 5 && norm(name) === series + key) ||
+              norm(name.replace(/^.*?(?:[:：]|\s+[-–—])\s*/, '')) === key,
+          ),
+      );
+      if (matches.length !== 1) continue;
+      const child = matches[0];
+      found.add(child.id);
+      if (story && child.category === 'gameplay') child.category = 'story';
+    }
+    ent.inclusionList = { ...source, resolved: [...found].filter((x) => !fixed.includes(x)) };
+    const combined = [...new Set([...fixed, ...found])];
+    ent.includes = combined.length ? combined : undefined;
+    if (combined.some((id) => entMap.get(id)?.category === 'story')) ent.containsStory = true;
+    if (found.size) {
+      ent.evidence = {
+        ...ent.evidence,
+        sourceUrl: 'https://store.steampowered.com/app/' + ent.appId + '/?l=english',
+        sourceLabel: 'Steam 商品包含清单（自动核对）',
+        humanVerified: false,
+      };
+    }
+  }
+}
+
 function applyDlcEntryToGraph(params: {
   dlc: ExtractedDlcInfo;
   gameAppId: number;
@@ -761,9 +1011,11 @@ function applyDlcEntryToGraph(params: {
     return;
   }
 
-  const cat = classifyDlcCategory(dlc.name, dlc.shortDescription);
+  const inferred = classifyDlcCategory(dlc.name, dlc.shortDescription);
+  const narrative=dlc.storyEvidence || storyEvidence(dlc.shortDescription);
+  const cat = dlc.mediaExtras ? 'audio_art' : narrative && inferred==='gameplay'?'story':inferred;
   const containsStory =
-    cat === 'season_pass' && detectContainsStory(dlc.name, dlc.shortDescription);
+    cat === 'season_pass' && (dlc.storyEvidence || detectContainsStory(dlc.name, dlc.shortDescription));
   const standalone = ownership.kind === 'standalone_verified';
   const expansionRequiresBase = ownership.kind === 'expansion_requires_base';
   const expansionUnverified = ownership.kind === 'expansion_unverified';
@@ -833,6 +1085,26 @@ function applyDlcEntryToGraph(params: {
     });
   }
 
+  const itemEnt = entMap.get(entId)!;
+  const subscription = dlc.subscriptionOnly || /\bsubscription\b|订阅|訂閱/i.test(dlc.name);
+  const future =
+    dlc.comingSoon &&
+    (dlc.referenceOnly || !dlc.priceMinor) &&
+    !offers.some(
+      (o) =>
+        o.prices[region]?.purchasable &&
+        o.prices[region]?.priceMinor &&
+        o.grants.some((g) => g.entitlementId === entId),
+    );
+  if (subscription || future) {
+    itemEnt.category = 'unknown';
+    itemEnt.isFree = false;
+    itemEnt.containsStory = false;
+    itemEnt.isIncomplete = true;
+    itemEnt.shortDesc = subscription ? '订阅服务，不计入永久购买。' : '尚未发售，没有可核实的预购价。';
+    return;
+  }
+
   // Upgrade any non-cross-game Season Pass wrapper whose includes[] contains this DLC
   propagateStoryToWrappers(entMap, entId);
 
@@ -850,9 +1122,44 @@ function applyDlcEntryToGraph(params: {
     }
   }
 
-  const validPkgId = (Array.isArray(dlc.packages) ? dlc.packages : []).find((id) =>
-    isValidPositiveIntId(id),
+  // The app's reference price is not a quote for the first package in a list.
+  const packageIds = [...new Set((dlc.packages ?? []).filter(isValidPositiveIntId))];
+  const validPkgId = !dlc.isFree && packageIds.length === 1 ? packageIds[0] : undefined;
+  const related = (dlc.packageMembers ?? []).filter(
+    (m) =>
+      m.appid !== dlc.appid &&
+      m.parentAppId === gameAppId &&
+      m.appid !== gameAppId &&
+      !entMap.get('app/' + m.appid)?.isCrossGame,
   );
+  if (related.length !== (dlc.packageMembers?.length ?? 0)) return;
+  const members = related.map((m) => 'app/' + m.appid);
+  if (validPkgId && related.length && related.length === dlc.packageMembers?.length) {
+    for (const child of related) {
+      const id = 'app/' + child.appid;
+      if (!entMap.has(id))
+        entMap.set(id, {
+          id,
+          appId: child.appid,
+          parentAppId: gameAppId,
+          nameZh: child.name,
+          nameEn: child.name,
+          category: classifyDlcCategory(child.name),
+          evidence: {
+            sourceLabel: 'Steam 程序包授权',
+            sourceUrl: 'https://store.steampowered.com/sub/' + validPkgId + '/',
+            region,
+            verifiedAt: itemIso,
+            humanVerified: false,
+          },
+        });
+    }
+    if (itemEnt.category === 'season_pass' || /\bseason\s+\d+\b/i.test(dlc.name)) {
+      itemEnt.category = 'season_pass';
+      itemEnt.includes = [...new Set([...(itemEnt.includes ?? []), ...members])];
+      if (members.some((id) => entMap.get(id)?.category === 'story')) itemEnt.containsStory = true;
+    }
+  }
   const offerId = validPkgId ? `sub/${validPkgId}` : `app/dlc-${dlc.appid}`;
   if (offerIds.has(offerId)) return;
 
@@ -862,12 +1169,12 @@ function applyDlcEntryToGraph(params: {
       o.grants.length === 1 &&
       o.grants[0].entitlementId === entId,
   );
-  if (alreadyCoveredSingle && !validPkgId) return;
+  if (alreadyCoveredSingle && !validPkgId && !dlc.isFree) return;
 
   offerIds.add(offerId);
   const validPrice =
     dlc.isFree ||
-    (dlc.currency === currency &&
+    (!dlc.referenceOnly && packageIds.length <= 1 && dlc.currency === currency &&
       typeof dlc.priceMinor === 'number' &&
       Number.isSafeInteger(dlc.priceMinor) &&
       dlc.priceMinor > 0);
@@ -876,25 +1183,20 @@ function applyDlcEntryToGraph(params: {
     id: offerId,
     entityKind: validPkgId ? 'sub' : 'app',
     steamId: validPkgId ?? dlc.appid,
-    nameZh: dlc.name,
-    nameEn: dlc.name,
+    nameZh: dlc.packageTitle??dlc.name,
+    nameEn: dlc.packageTitle??dlc.name,
     offerKind: 'fixed',
     editionTier: standalone ? 'expansion' : 'dlc',
     playability,
     grantsBaseCampaign,
     purchaseEligibility,
-    grants: [
-      {
-        entitlementId: entId,
-        evidence: {
-          sourceUrl: `https://store.steampowered.com/app/${dlc.appid}/?l=schinese`,
-          sourceLabel,
-          region,
-          verifiedAt: itemIso,
-          humanVerified: false,
-        },
+    grants: [entId,...members].map(entitlementId=>({
+      entitlementId,
+      evidence:{
+        sourceUrl:'https://store.steampowered.com/app/'+dlc.appid+'/?l=schinese',
+        sourceLabel,region,verifiedAt:itemIso,humanVerified:false,
       },
-    ],
+    })),
     requires: standalone ? [] : [baseEntitlementId],
     storeUrl: `https://store.steampowered.com/app/${dlc.appid}/?l=schinese`,
     purchaseNote: standalone
@@ -914,6 +1216,7 @@ function applyDlcEntryToGraph(params: {
         sourceUrl: `https://store.steampowered.com/app/${dlc.appid}/?cc=${MULTI_REGION_META[region].cc}&l=schinese`,
         sourceLabel: `Steam 商店 ${region}（实时）`,
         fetchedAt: itemIso,
+        promoEndsAt: dlc.promoEndsAt,
         validUntil: itemValidUntil,
         purchasable: true,
         conditionNote: validPrice ? undefined : '当前未取到单独价格，可能仅随套装出售、尚未发售或已下架。',
@@ -928,7 +1231,7 @@ export function recomputeDataTrust(game: GameRecord, region: StoreRegion): {
   incompleteReason?: string;
 } {
   const unknownContents: string[] = [];
-  const reasons: string[] = [];
+  const reasons: string[] = [...(game.evidenceGaps ?? [])];
 
   for (const offer of game.offers) {
     if (offer.contentsIncomplete) {
@@ -951,7 +1254,14 @@ export function recomputeDataTrust(game: GameRecord, region: StoreRegion): {
   const unverifiedOwnEnts: string[] = [];
   const unverifiedPrereqEnts: string[] = [];
   for (const ent of game.entitlements) {
-    if (isConflictSourceLabel(ent.evidence.sourceLabel)) {
+    if (ent.category==='unknown' && ent.isIncomplete && ent.shortDesc?.startsWith('尚未发售')) {
+      reasons.push('未发售且没有预购价的内容未计入');
+      unknownContents.push(ent.nameZh);
+    } else if ((ent.includes?.length && ent.isIncomplete) ||
+      (ent.inclusionList && ent.inclusionList.resolved.length < ent.inclusionList.count)) {
+      reasons.push('部分套装或季票内容尚未全部核对');
+      unknownContents.push(ent.nameZh);
+    } else if (isConflictSourceLabel(ent.evidence.sourceLabel)) {
       conflictEnts.push(ent.nameZh);
       unknownContents.push(`${ent.nameZh}（${ent.id} · ${ent.evidence.sourceLabel}）`);
     } else if (isUnverifiedOwnershipLabel(ent.evidence.sourceLabel)) {
@@ -1022,7 +1332,7 @@ export function recomputeDataTrust(game: GameRecord, region: StoreRegion): {
     return {
       dataTrust: 'partial',
       unknownContents: [...new Set(unknownContents)],
-      incompleteReason: reasons.join('；') + '。',
+      incompleteReason: [...new Set(reasons)].join('；') + '。',
     };
   }
   if (hasEstimatedBundle) {
@@ -1049,6 +1359,10 @@ export function buildDynamicGameRecord(input: {
   publishers?: string[];
   releaseDate?: string;
   isFreeApp?: boolean;
+  freeBaseVerified?: boolean;
+  evidenceGaps?: string[];
+  passEditions?: string[];
+  expansionEditions?: NamedExpansion[];
   hasDemo?: boolean;
   packages: ExtractedPackageInfo[];
   bundles: ExtractedBundleInfo[];
@@ -1120,6 +1434,7 @@ export function buildDynamicGameRecord(input: {
   // 1) Process Steam Packages (`sub/`)
   let sawPartial = false;
   for (const pkg of packages) {
+    if (/\bsubscription\b|\b\d+\s*(?:month|day)s?\s+membership\b|订阅|訂閱/i.test(pkg.name)) continue;
     const pkgOverride = patch?.packageOverrides?.[pkg.id];
     const pkgIso = pkg.capturedAt
       ? normalizeIsoTimestamp(pkg.capturedAt, nowIso, `package ${pkg.id} capturedAt`)
@@ -1142,7 +1457,7 @@ export function buildDynamicGameRecord(input: {
         pkg.currency === currency &&
         typeof pkg.priceMinor === 'number' &&
         Number.isSafeInteger(pkg.priceMinor) &&
-        pkg.priceMinor >= 0;
+        pkg.priceMinor > 0;
 
       offers.push({
         id: offerId,
@@ -1166,7 +1481,7 @@ export function buildDynamicGameRecord(input: {
             priceMinor: validPrice ? pkg.priceMinor! : null,
             initialPriceMinor: validPrice ? pkg.initialPriceMinor : null,
             discountPercent: validPrice ? pkg.discountPercent : 0,
-            sourceUrl: `https://store.steampowered.com/api/packagedetails?packageids=${pkg.id}&cc=${steamCc}&l=schinese`,
+            sourceUrl: pkg.sourceUrl ?? `https://store.steampowered.com/api/packagedetails?packageids=${pkg.id}&cc=${steamCc}&l=schinese`,
             sourceLabel: `Steam 商店 ${region}（实时）`,
             fetchedAt: nowIso,
             validUntil,
@@ -1181,6 +1496,7 @@ export function buildDynamicGameRecord(input: {
 
     let tier = pkgOverride?.tier ?? classifyEditionTier(pkg.name, name, grantsBaseApp);
     if (tier === 'demo') continue;
+    const unknownUpgrade = tier === 'upgrade' && !pkgOverride?.requires?.length;
 
     // Detect cross-game mini-bundle packages (e.g. "Game Alpha + Game Beta Twin Pack" or "External Pass Pack")
     // Handle bilingual Steam data: Chinese base title ("无主之地3") vs English DLC ("Borderlands 3: Digital Deluxe Extras")!
@@ -1258,12 +1574,16 @@ export function buildDynamicGameRecord(input: {
       for (const a of pkg.apps) {
         const eid = `app/${a.id}`;
         const isMain = a.id === appId;
+        if (unknownUpgrade && isMain) continue;
         const isKnownDlc = allKnownDlcSet.has(a.id);
         const catalogMeta = itemAppMeta[a.id];
         const dlcInfo = dlcById.get(a.id);
         const isFromUpgrade = tier === 'upgrade';
         const isDlcByCatalog = catalogMeta?.appType === 'dlc';
-        const isOtherGame =
+        const foreign = catalogMeta?.parentAppId && catalogMeta.parentAppId !== appId;
+        const unlinked = !isMain && !isKnownDlc && !catalogMeta?.appType && !pkgOverride && !isFromUpgrade;
+        if (unlinked) contentsIncomplete = true;
+        const isOtherGame = Boolean(foreign || unlinked) ||
           !isMain &&
           !isKnownDlc &&
           !isFromUpgrade &&
@@ -1291,7 +1611,7 @@ export function buildDynamicGameRecord(input: {
             category: entCat,
             containsStory: entContainsStory || undefined,
             isCrossGame: isOtherGame || undefined,
-            parentAppId: isMain || isOtherGame ? undefined : appId,
+            parentAppId: catalogMeta?.parentAppId ?? (isMain || isOtherGame ? undefined : appId),
             evidence: {
               sourceUrl: `https://store.steampowered.com/sub/${pkg.id}/?l=schinese`,
               sourceLabel: 'Steam packagedetails',
@@ -1380,7 +1700,13 @@ export function buildDynamicGameRecord(input: {
       // Mark incomplete honestly when:
       // 1) Deluxe/Gold/Ultimate package API only exposes the base AppID with no override; OR
       // 2) Upgrade package has NO verified prerequisite `requires`!
-      if (tier === 'deluxe' && pkg.apps.length <= 1 && !pkgOverride?.extraGrantIds?.length) {
+      const unspecifiedEdition=tier==='base' && name!==pkg.name &&
+        /\bedition\b|版$/i.test(pkg.name) && !/standard edition|base edition|标准版|普通版|基础版/i.test(pkg.name);
+      if (unspecifiedEdition && pkg.apps.length===1 && !pkgOverride) {
+        contentsIncomplete=true;
+        tier='unknown';
+        caveats.push('商店只列出本体，未核实「'+pkg.name+'」的额外内容。');
+      } else if (tier === 'deluxe' && pkg.apps.length <= 1 && !pkgOverride?.extraGrantIds?.length) {
         contentsIncomplete = true;
         caveats.push(
           `「${pkg.name}」（sub/${pkg.id}）的公开接口仅列出本体 AppID，实际包含的额外 DLC 未能自动展开，请以 Steam 商店说明与结算页为准。`,
@@ -1397,7 +1723,7 @@ export function buildDynamicGameRecord(input: {
       pkg.currency === currency &&
       typeof pkg.priceMinor === 'number' &&
       Number.isSafeInteger(pkg.priceMinor) &&
-      pkg.priceMinor >= 0;
+      pkg.priceMinor > 0;
 
     const isEditionPreset =
       pkgOverride?.isEditionPreset ??
@@ -1416,7 +1742,7 @@ export function buildDynamicGameRecord(input: {
 
     const requires: string[] = pkgOverride?.requires
       ? [...pkgOverride.requires]
-      : !grantsBaseApp && tier !== 'partial' && !isStandalonePkg
+      : unknownUpgrade || (!grantsBaseApp && tier !== 'partial' && !isStandalonePkg)
         ? [baseEntitlementId]
         : [];
 
@@ -1430,8 +1756,8 @@ export function buildDynamicGameRecord(input: {
       editionTier: tier,
       contentsIncomplete,
       playability: pkgPlayability.playability,
-      grantsBaseCampaign: pkgPlayability.grantsBaseCampaign,
-      purchaseEligibility: pkgOverride?.requires ? 'verified_required' : pkgPlayability.purchaseEligibility,
+      grantsBaseCampaign: tier === 'partial' || unknownUpgrade ? false : pkgPlayability.grantsBaseCampaign,
+      purchaseEligibility: unknownUpgrade ? 'unverified' : pkgOverride?.requires ? 'verified_required' : pkgPlayability.purchaseEligibility,
       isEditionPreset,
       presetNote:
         pkgOverride?.note ??
@@ -1455,9 +1781,10 @@ export function buildDynamicGameRecord(input: {
               priceMinor: pkg.priceMinor!,
               initialPriceMinor: pkg.initialPriceMinor,
               discountPercent: pkg.discountPercent,
-              sourceUrl: `https://store.steampowered.com/api/packagedetails?packageids=${pkg.id}&cc=${steamCc}&l=schinese`,
+              sourceUrl: pkg.sourceUrl ?? `https://store.steampowered.com/api/packagedetails?packageids=${pkg.id}&cc=${steamCc}&l=schinese`,
               sourceLabel: `Steam 商店 ${region}（实时）`,
               fetchedAt: pkgIso,
+              promoEndsAt: pkg.promoEndsAt,
               validUntil: pkgValidUntil,
               purchasable: true,
               conditionNote: contentsIncomplete
@@ -1482,9 +1809,19 @@ export function buildDynamicGameRecord(input: {
   }
 
   if (sawPartial) {
+    entMap.get(baseEntitlementId)!.isFree = false;
     caveats.push(
       '检测到部分章节版（如 Part One），已与完整本体严格分离；商店列表页常显示部分章节的低价，请勿误当完整本体价格。',
     );
+  }
+
+  if (isFreeApp && input.freeBaseVerified && !sawPartial) {
+    offers.push({
+      id: 'app/free-' + appId, steamId:appId, entityKind:'app', nameZh:name, nameEn:name, offerKind:'fixed',
+      editionTier:'base', purchaseEligibility:'verified_none', grants:[{entitlementId:baseEntitlementId,evidence:entMap.get(baseEntitlementId)!.evidence}],
+      requires:[], storeUrl, prices:{[region]:{region,currency,priceMinor:0,sourceUrl:storeUrl,
+        sourceLabel:'Steam 免费游戏',fetchedAt:nowIso,validUntil,purchasable:true}},
+    });
   }
 
   // 2) Process Steam Bundles (`bundle/`)
@@ -1493,7 +1830,6 @@ export function buildDynamicGameRecord(input: {
     const t = decodeHtmlSimple((bun.title || '').trim());
     if (t) titleCounts.set(t, (titleCounts.get(t) ?? 0) + 1);
   }
-  const normBaseName = name.toLowerCase().replace(/[™®:：\s-]/g, '');
 
   for (const bun of bundles) {
     const bd = bun.bundleData;
@@ -1505,16 +1841,18 @@ export function buildDynamicGameRecord(input: {
 
     const bunTitleRaw = decodeHtmlSimple((bun.title || `捆绑包 ${bun.id}`).trim());
     const descIdentity = extractBundleEditionIdentity(bunTitleRaw, bun.description);
-    const normBunTitle = bunTitleRaw.toLowerCase().replace(/[™®:：\s-]/g, '');
-    const titleMatchesBase = normBaseName.length >= 4 && normBunTitle.includes(normBaseName);
     const looksLikeCrossGameTitle =
       /(collection|trilogy|saga|anthology|franchise|series|合集|三部曲|典藏|系列)/i.test(bunTitleRaw) ||
       MINI_CROSS_GAME_RE.test(bunTitleRaw);
-    const isLikelyOwnDlcBundle =
-      (titleMatchesBase && !MINI_CROSS_GAME_RE.test(bunTitleRaw)) ||
-      (rawItems.length <= 6 && !looksLikeCrossGameTitle) ||
-      Boolean(descIdentity && descIdentity.includes(name));
-
+    // Bundle membership only comes from Steam item IDs. Neither the title nor size
+    // establishes which game a related DLC belongs to.
+    const otherGame = rawItems.some(it=>it.m_rgIncludedAppIDs?.some(x=>x!==appId && itemAppMeta[x]?.appType==='game' && !allKnownDlcSet.has(x)));
+    const linked = (id:number) => {
+      const meta = itemAppMeta[id];
+      if (meta?.parentAppId) return meta.parentAppId === appId;
+      return allKnownDlcSet.has(id) || (meta?.appType === 'dlc' && !otherGame);
+    };
+    if (!rawItems.some(it=>it.m_rgIncludedAppIDs?.some(x=>x===appId || linked(x)))) continue;
     const isTogether = bd?.m_bMustPurchaseAsSet === 1 || bd?.m_bMustPurchaseAsSet === true;
     const discPct = Number(bd?.m_nDiscountPct ?? 0) || 0;
     const bundleGrants: OfferMembership[] = [];
@@ -1524,7 +1862,8 @@ export function buildDynamicGameRecord(input: {
     let totalBase = 0;
     let hasMainOrOwnDlc = false;
     let containsOtherGame = false;
-    let bundleBroken = false;
+    const seenPackages = new Set<number>();
+    let bundleBroken = ![0,1,true,false].includes(bd?.m_bMustPurchaseAsSet as number | boolean);
     let bundleMissingApp = false;
 
     const bundleFreeAppSet = new Set(
@@ -1550,10 +1889,12 @@ export function buildDynamicGameRecord(input: {
     let bundleIncludedZeroCount = 0;
 
     for (const item of rawItems) {
+      if (!isValidPositiveIntId(item.m_nPackageID) || seenPackages.has(item.m_nPackageID)) bundleBroken = true;
+      seenPackages.add(item.m_nPackageID);
       const appIds = Array.isArray(item.m_rgIncludedAppIDs)
         ? item.m_rgIncludedAppIDs.filter((n) => Number.isInteger(n) && n > 0)
         : [];
-      if (appIds.length === 0) {
+      if (appIds.length === 0 || !item.m_rgIncludedAppIDs.every(isValidPositiveIntId)) {
         bundleBroken = true;
         bundleMissingApp = true;
         continue;
@@ -1566,14 +1907,7 @@ export function buildDynamicGameRecord(input: {
         const meta = itemAppMeta[aId];
         const isCatalogDlc = meta?.appType === 'dlc';
         const isCatalogOtherGame = !isMain && meta?.appType === 'game';
-        const anyOtherGameInBundle = rawItems.some((it) =>
-          (it.m_rgIncludedAppIDs ?? []).some((x) => x !== appId && itemAppMeta[x]?.appType === 'game'),
-        );
-        const isOwnDlc =
-          allKnownDlcSet.has(aId) ||
-          (isCatalogDlc && !anyOtherGameInBundle) ||
-          (!isMain && !isCatalogOtherGame && !looksLikeCrossGameTitle && isLikelyOwnDlcBundle && rawItems.length <= 6);
-
+        const isOwnDlc = !isMain && linked(aId);
         if (isCatalogOtherGame || (!isMain && !isOwnDlc)) containsOtherGame = true;
         if (isMain || isOwnDlc) hasMainOrOwnDlc = true;
         if (!isMain && isOwnDlc && !allKnownDlcSet.has(aId) && !dlcById.has(aId)) {
@@ -1597,7 +1931,7 @@ export function buildDynamicGameRecord(input: {
             category: entCat,
             containsStory: entContainsStory || undefined,
             isCrossGame: (!isMain && !isOwnDlc) || undefined,
-            parentAppId: isOwnDlc ? appId : undefined,
+            parentAppId: meta?.parentAppId ?? (isOwnDlc ? appId : undefined),
             evidence: {
               sourceUrl: `https://store.steampowered.com/bundle/${bun.id}/?l=schinese`,
               sourceLabel: 'Steam 捆绑包数据',
@@ -1669,7 +2003,7 @@ export function buildDynamicGameRecord(input: {
         Number.isSafeInteger(pItemFinal) &&
         pItemFinal >= 0 &&
         pFinal <= pBase &&
-        pFinal <= pItemFinal &&
+        pFinal <= pItemFinal && pItemFinal <= pBase &&
         (pFinal > 0 || zeroPriceVerified);
 
       if (!priceOk) {
@@ -1696,7 +2030,7 @@ export function buildDynamicGameRecord(input: {
       bundleBroken = true;
     }
 
-    if ((!hasMainOrOwnDlc && !isLikelyOwnDlcBundle) || bundleGrants.length === 0) continue;
+    if (!hasMainOrOwnDlc || bundleGrants.length === 0) continue;
     offerIds.add(offerId);
 
     const displayTitle = resolveBundleDisplayTitle(
@@ -1759,7 +2093,7 @@ export function buildDynamicGameRecord(input: {
     const titleClearlyCollection =
       strongCollectionRe.test(bunTitleRaw) ||
       ((hasMissingItemMeta || containsOtherGame) && MINI_CROSS_GAME_RE.test(bunTitleRaw));
-    const resolvedBundleTier: EditionTier = hasCrossGame || titleClearlyCollection
+    const resolvedBundleTier: EditionTier = (hasCrossGame && (!hasMissingItemMeta || otherGame)) || titleClearlyCollection
       ? 'collection'
       : !bundleGrantsBase
         ? 'dlc'
@@ -1775,7 +2109,7 @@ export function buildDynamicGameRecord(input: {
       nameEn: displayTitle,
       offerKind: isTogether ? 'together' : 'complete',
       editionTier: resolvedBundleTier,
-      contentsIncomplete: bundleMissingApp || resolvedBundleTier === 'unknown',
+      contentsIncomplete: bundleMissingApp || hasMissingItemMeta || resolvedBundleTier === 'unknown',
       grants: bundleGrants,
       requires: bundleRequires,
       storeUrl: `https://store.steampowered.com/bundle/${bun.id}/?l=schinese`,
@@ -1796,6 +2130,7 @@ export function buildDynamicGameRecord(input: {
               region,
               currency,
               priceMinor: totalFinal,
+              promoEndsAt: bun.promoEndsAt,
               initialPriceMinor: totalBase > 0 ? totalBase : null,
               discountPercent: totalBase > 0 ? Math.round(((totalBase - totalFinal) / totalBase) * 100) : 0,
               bundleDiscountPct: discPct,
@@ -1834,19 +2169,108 @@ export function buildDynamicGameRecord(input: {
     });
   }
 
+  // Region-checked Store descriptions may precede the appdetails batch.
+  for(const e of entMap.values()){
+    if(e.appId && !e.isCrossGame && e.parentAppId===appId && e.category==='gameplay' &&
+      itemAppMeta[e.appId]?.parentAppId===appId && itemAppMeta[e.appId]?.storyEvidence)e.category='story';
+  }
+  applyPassLists(entMap, loadedDlcs, appId);
+  const passes = loadedDlcs.filter(
+    (d) =>
+      (d.fullgameAppId ?? d.parentAppId) === appId &&
+      entMap.get('app/' + d.appid)?.category === 'season_pass' &&
+      !entMap.get('app/' + d.appid)?.isCrossGame,
+  );
+  for (const d of loadedDlcs) {
+    if (!d.mediaExtras || !d.includedExpansionName || d.fullgameAppId !== appId) continue;
+    const media = entMap.get('app/' + d.appid);
+    const candidates = loadedDlcs.filter(
+      (x) =>
+        x.appid !== d.appid &&
+        x.fullgameAppId === appId &&
+        cleanTitle(x.name) === cleanTitle(d.includedExpansionName!),
+    );
+    if (media && !media.isCrossGame && candidates.length === 1) {
+      const child = entMap.get('app/' + candidates[0].appid);
+      if (child && !child.isCrossGame && child.category === 'story') media.includes = [child.id];
+    }
+  }
+  const assignments: { edition: string; entitlementId: string; lang: string }[] = [];
+  if (passes.length === 1) {
+    const wrapper = entMap.get('app/' + passes[0].appid)!;
+    for (const key of input.passEditions ?? [])
+      assignments.push({ edition: key, entitlementId: wrapper.id, lang: 'schinese' });
+    for (const d of loadedDlcs) {
+      const child = entMap.get('app/' + d.appid);
+      if (
+        d.declaredSeasonGrant &&
+        child &&
+        child.id !== wrapper.id &&
+        child.parentAppId === appId &&
+        !child.isCrossGame &&
+        child.category !== 'unknown' &&
+        child.category !== 'season_pass'
+      ) {
+        wrapper.includes = [...new Set([...(wrapper.includes ?? []), child.id])];
+        if (child.category === 'story') wrapper.containsStory = true;
+        wrapper.evidence = {
+          ...wrapper.evidence,
+          sourceUrl: 'https://store.steampowered.com/app/' + d.appid + '/?l=english',
+          sourceLabel: 'Steam 扩展页面明确说明季票包含',
+          humanVerified: false,
+        };
+      }
+    }
+  }
+  for (const item of input.expansionEditions ?? []) {
+    const matches = loadedDlcs.filter((d) => {
+      const child = entMap.get('app/' + d.appid);
+      if (!child || child.isCrossGame || child.parentAppId !== appId || child.category === 'unknown') return false;
+      const key = cleanTitle(item.name);
+      return (
+        key.length >= 4 &&
+        [d.name, child.nameZh, child.nameEn].some((name) =>
+          [name, name.replace(/^.*?(?:[:：]|\s+[-–—])\s*/, '')].some((x) => cleanTitle(x) === key),
+        )
+      );
+    });
+    if (matches.length === 1)
+      assignments.push({ edition: item.edition, entitlementId: 'app/' + matches[0].appid, lang: 'english' });
+  }
+  for (const { edition, entitlementId, lang } of assignments) {
+    const matches = offers.filter(
+      (o) =>
+        o.entityKind === 'sub' &&
+        o.editionTier === 'deluxe' &&
+        editionCode(o.nameZh) === edition &&
+        o.grants.some((g) => g.entitlementId === baseEntitlementId),
+    );
+    if (matches.length !== 1 || matches[0].grants.some((g) => g.entitlementId === entitlementId)) continue;
+    matches[0].purchaseEligibility = 'unverified';
+    matches[0].grants.push({
+      entitlementId,
+      evidence: {
+        sourceLabel: 'Steam 商店版本说明',
+        sourceUrl: 'https://store.steampowered.com/app/' + appId + '/?l=' + lang,
+        region,
+        verifiedAt: nowIso,
+        humanVerified: false,
+      },
+    });
+  }
   const loadedDlcSet = new Set(loadedDlcs.map((d) => d.appid));
   const combinedAllDlcIds = [...new Set([...allDlcIds, ...extraBundleDlcIds])];
   const deferredDlcIds = combinedAllDlcIds.filter((id) => !loadedDlcSet.has(id));
 
   caveats.push(
-    '本页面数据由 Steam 公开接口实时解析生成（辅以少量待核验补丁）；下单前请务必以 Steam 结算页金额与包含项为准。',
+    '下单前请在 Steam 核对账号可购内容和最终金额。',
   );
 
   const game: GameRecord = {
     appId,
     slug: `app-${appId}`,
     nameZh: name,
-    nameEn: name,
+    nameEn: itemAppMeta[appId]?.name || name,
     aliases: [],
     developer: developers?.[0] ?? '未知',
     publisher: publishers?.[0] ?? '未知',
@@ -1860,6 +2284,7 @@ export function buildDynamicGameRecord(input: {
     baseEntitlementId,
     caveats,
     catalogMode: 'dynamic',
+    evidenceGaps: input.evidenceGaps,
     hasDemo,
     deferredDlcIds,
     totalDlcCount: combinedAllDlcIds.length,
@@ -1887,7 +2312,7 @@ export function mergeDlcBatchIntoGame(
   const safeNowIso = normalizeIsoTimestamp(nowIso, new Date().toISOString(), 'mergeDlcBatchIntoGame');
   const currency: CurrencyCode = MULTI_REGION_META[region].currency;
   const validUntil = new Date(Date.parse(safeNowIso) + 6 * 3600 * 1000).toISOString();
-  const entMap = new Map(game.entitlements.map((e) => [e.id, e]));
+  const entMap = new Map(game.entitlements.map((e) => [e.id, { ...e }]));
   const nextOffers = game.offers.map((o) => ({ ...o, grants: [...o.grants], requires: [...o.requires] }));
   const offerIds = new Set(nextOffers.map((o) => o.id));
   const mergedIds = new Set<number>();
@@ -1909,6 +2334,7 @@ export function mergeDlcBatchIntoGame(
     });
   }
 
+  applyPassLists(entMap,newDlcs,game.appId);
   const updated: GameRecord = {
     ...game,
     entitlements: [...entMap.values()],

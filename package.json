@@ -1,7 +1,8 @@
 {
   "name": "steam-thewyj-uk",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,8 +14,9 @@
     "validate:data": "node scripts/validate-catalog.mjs",
     "refresh:steam": "node scripts/refresh-steam.mjs",
     "test:qa": "npm run build:solver && node qa/check.mjs ./qa/adapter.mjs",
-    "test:unit": "npm run build:solver && node --test qa/solver.test.mjs qa/solver.v11.test.mjs qa/v12.test.mjs qa/v13.test.mjs qa/v131.test.mjs qa/v132.test.mjs qa/store-accuracy.test.mjs qa/audit-p1.test.mjs qa/audit-p2.test.mjs qa/audit-round2.test.mjs qa/migrations.test.mjs qa/solver-oracle-10k.test.mjs qa/search.test.mjs qa/defensive.test.mjs qa/audit.test.mjs qa/solver-perf.test.mjs qa/inventory.test.mjs qa/history.test.mjs qa/cart.test.mjs qa/regions.test.mjs",
+    "test:unit": "npm run build:solver && node --test qa/v21-catalog.test.mjs qa/v21-cart.test.mjs qa/v21-worker.test.mjs qa/v2-delta.test.mjs qa/v2-worker.test.mjs qa/v2-parser.test.mjs qa/v2-search.test.mjs qa/v2-solver.test.mjs qa/solver.test.mjs qa/solver.v11.test.mjs qa/v12.test.mjs qa/v13.test.mjs qa/v131.test.mjs qa/v132.test.mjs qa/store-accuracy.test.mjs qa/audit-p1.test.mjs qa/audit-p2.test.mjs qa/audit-round2.test.mjs qa/migrations.test.mjs qa/solver-oracle-10k.test.mjs qa/search.test.mjs qa/defensive.test.mjs qa/audit.test.mjs qa/solver-perf.test.mjs qa/inventory.test.mjs qa/history.test.mjs qa/cart.test.mjs qa/regions.test.mjs",
     "audit:cache": "node scripts/audit-cache-100.mjs",
+    "test:e2e:v2": "node qa/e2e.v2.mjs",
     "test:e2e": "node qa/e2e.mjs",
     "test": "npm run typecheck && npm run validate:data && npm run test:qa && npm run test:unit",
     "preview:worker": "wrangler dev --local --port 8788 --var PREVIEW_MODE:true",

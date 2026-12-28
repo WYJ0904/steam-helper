@@ -294,8 +294,8 @@ textarea {
 
 .nav-menu-btn {
   display: none;
-  background: transparent;
-  color: var(--color-on-dark);
+  background: var(--control-dark);
+  color: var(--color-ink);
   border: 1px solid var(--color-hairline-dark);
   border-radius: var(--radius-sm);
   min-width: var(--touch-min);
@@ -349,25 +349,21 @@ textarea {
   transform: translateY(1px);
 }
 
-.btn-primary,
-a.btn-primary,
-a.btn-primary:visited,
-a.btn-primary:hover,
-a.btn-primary:active,
-a.btn-primary:focus-visible,
-.band-dark a.btn-primary {
-  background-color: var(--color-primary);
-  color: var(--color-on-primary);
+/* A filled control takes its color from the immediate surface. */
+:is(.btn-primary, .btn-secondary-light, .btn-secondary-dark),
+a:is(.btn-primary, .btn-secondary-light, .btn-secondary-dark):visited {
+  background-color: var(--control-light);
+  color: var(--color-ink);
 }
-
-.btn-primary:hover,
-a.btn-primary:hover {
-  background-color: var(--color-primary-pressed);
+.band-dark :is(.btn-primary, .btn-secondary-dark, .btn-secondary-light) {
+  background-color: var(--control-dark);
+  color: var(--color-ink);
 }
-
-.btn-primary:active,
-a.btn-primary:active {
-  background-color: var(--color-primary-active);
+:is(.btn-primary, .btn-secondary-light, .btn-secondary-dark, .filter-pill):hover {
+  border-color: var(--color-mute-light);
+}
+:is(.btn-primary, .btn-secondary-light, .btn-secondary-dark, .filter-pill):active {
+  border-color: var(--color-ink);
 }
 
 /* Commerce orange — Steam store purchase/claim actions ONLY */
@@ -390,33 +386,6 @@ a.btn-commerce:hover,
 a.btn-commerce:active {
   background-color: var(--color-commerce-pressed);
   color: var(--color-on-commerce);
-}
-
-.btn-secondary-light,
-a.btn-secondary-light,
-a.btn-secondary-light:visited {
-  background-color: transparent;
-  color: var(--color-ink);
-  border-color: var(--color-ash-light);
-}
-
-.btn-secondary-light:hover,
-a.btn-secondary-light:hover {
-  border-color: var(--color-ink);
-}
-
-.btn-secondary-dark,
-a.btn-secondary-dark,
-a.btn-secondary-dark:visited,
-.band-dark a.btn-secondary-dark {
-  background-color: transparent;
-  color: var(--color-on-dark);
-  border-color: var(--color-hairline-dark);
-}
-
-.btn-secondary-dark:hover,
-a.btn-secondary-dark:hover {
-  border-color: var(--color-on-dark);
 }
 
 .btn-compact {
@@ -505,9 +474,9 @@ a.btn-secondary-dark:hover {
   min-height: var(--touch-min);
   padding: 0 var(--space-lg);
   border-radius: var(--radius-full);
-  background-color: var(--color-primary);
-  color: var(--color-on-primary);
-  border: 0;
+  background-color: var(--control-light);
+  color: var(--color-ink);
+  border: 1px solid transparent;
   font-size: var(--text-button-md);
   font-weight: var(--weight-bold);
   cursor: pointer;
@@ -515,8 +484,8 @@ a.btn-secondary-dark:hover {
   flex-shrink: 0;
 }
 
-.hero-search-submit:active {
-  background-color: var(--color-primary-pressed);
+.hero-search-submit:is(:hover, :active) {
+  border-color: var(--color-ink);
 }
 
 .search-dropdown {
@@ -573,7 +542,7 @@ a.btn-secondary-dark:hover {
   min-height: var(--touch-min);
   padding: var(--space-xs) var(--space-md);
   border-radius: var(--radius-full);
-  background-color: var(--color-surface-soft);
+  background-color: var(--control-light);
   color: var(--color-ink);
   border: 1px solid transparent;
   font-size: var(--text-button-md);
@@ -583,24 +552,33 @@ a.btn-secondary-dark:hover {
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 
-.filter-pill[aria-pressed="true"],
-.filter-pill.is-active {
-  background-color: var(--color-canvas-light);
-  border-color: var(--color-primary);
-  color: var(--color-primary-pressed);
-}
-
 .band-dark .filter-pill {
-  background-color: var(--color-surface-dark-card);
-  color: var(--color-on-dark);
-  border-color: var(--color-hairline-dark);
+  background-color: var(--control-dark);
+  color: var(--color-ink);
 }
 
-.band-dark .filter-pill[aria-pressed="true"],
-.band-dark .filter-pill.is-active {
-  background-color: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
+.filter-pill[aria-pressed="true"],
+.filter-pill.is-active,
+.btn[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  outline: 1px solid var(--color-ink);
+  outline-offset: -3px;
+}
+
+.hero-toggle-block .filter-pill[aria-pressed="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 11px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  margin: 0 8px 3px 0;
+  transform: rotate(45deg);
+}
+
+:is(.btn,.filter-pill):focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 /* === Hero Split === */
@@ -1484,7 +1462,8 @@ a.btn-secondary-dark:hover {
   .region-select {
     padding: 0 6px;
     font-size: 13px;
-    max-width: 96px;
+    max-width: 132px;
+    min-height: var(--touch-min);
   }
 
   .band-dark,
@@ -1553,7 +1532,7 @@ a.btn-secondary-dark:hover {
   }
 
   .region-select {
-    max-width: 86px;
+    max-width: 126px;
     font-size: 12px;
   }
 
@@ -1609,4 +1588,94 @@ a.btn-secondary-dark:hover {
     margin-left: 0;
     width: 100%;
   }
+}
+
+/* Scoped to verified launcher and large-catalog pages. */
+.catalog-link {
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-link-light);
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-caption-md);
+  text-align: left;
+  background: transparent;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.band-dark .catalog-link { color: var(--color-link-dark); }
+.launcher-note, .goal-note, .extra-presets p { color: var(--color-body-dark); }
+.launcher-note { max-width: 46em; }
+.launcher-group { margin-block: var(--space-xl); }
+.launcher-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:var(--space-lg);
+  margin-top: var(--space-md);
+}
+.launcher-grid article {
+  background: var(--color-surface-dark-card);
+  border-radius:var(--radius-md);
+  position:relative;
+  overflow:hidden;
+}
+.launcher-grid article>a:first-child {display:block;color:inherit;}
+.launcher-grid article>a:first-child:focus-visible { outline-offset:-3px; }
+.launcher-grid article>.catalog-link {position:absolute;bottom:var(--space-xs);right:var(--space-md);}
+.launcher-art {position:relative;aspect-ratio:460/215;background:var(--color-surface-dark-elevated);}
+.launcher-art img {width:100%;height:100%;object-fit:cover;}
+.launcher-caption {padding:var(--space-md) var(--space-md) var(--space-xs);display:grid;gap:var(--space-xs);}
+.launcher-caption h3 {line-height:var(--lh-display);min-height:2.5em;}
+.launcher-caption .caption-md { color:var(--color-body-dark); }
+.launcher-caption .catalog-link {max-width:calc(100% - 82px);}
+.owned-summary {margin-inline-start:var(--space-sm);color:var(--color-on-dark);font-size:var(--text-caption-md);}
+.extra-presets p {margin-block:var(--space-sm) var(--space-xxs);}
+.extra-presets button:disabled {cursor:default;color:var(--color-mute-light);background-color:var(--control-light);}
+button.catalog-link {color:var(--color-body-light);}
+.band-dark button.catalog-link {color:var(--color-on-dark);}
+.goal-note {margin:0;}
+#store-catalog {padding-top:var(--space-xxl);scroll-margin-top:var(--nav-height);}
+#game-title, #plans-section {scroll-margin-top:calc(var(--nav-height) + var(--space-md));}
+#store-catalog .section-header {margin-bottom:0;}
+.catalog-list {padding:var(--space-xs) var(--space-lg);background:var(--color-surface-card);border-radius:var(--radius-md);}
+.catalog-list>.btn {margin:var(--space-md) 0;}
+.offer-line, .add-on-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--space-sm);padding-block:var(--space-sm);overflow-wrap:anywhere;}
+.offer-line+.offer-line, .add-on-line+.add-on-line {border-top:1px solid var(--color-ash-light);}
+.offer-line .caption-md {margin-top:var(--space-xxs);}
+.offer-line details,.content-members {font-size:var(--text-caption-md);}
+.offer-line summary,.content-members summary {font-weight:var(--weight-medium);color:var(--color-link-light);min-height:var(--touch-min);cursor:pointer;line-height:var(--touch-min);}
+.offer-line ul {margin:0;padding-left:var(--space-lg);}
+.catalog-name {font-weight:var(--weight-semibold);}
+.offer-actions {display:flex;gap:var(--space-md);align-items:center;flex-wrap:wrap;}
+.offer-actions .price-num {white-space:nowrap;}
+.catalog-other {margin-top:var(--space-sm);}
+.dlc-title {margin-top:var(--space-xl);}
+.dlc-title p {margin:var(--space-xs) 0;}
+.catalog-tools {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-sm);margin-block:var(--space-md);}
+.catalog-tools :is(input,select) {min-width:0;flex:1 1 240px;border:1px solid var(--color-ash-light);background:var(--color-canvas-light);color:var(--color-ink);min-height:var(--input-height);border-radius:var(--radius-sm);padding-inline:var(--space-md);}
+.catalog-tools select {flex-grow:0;}
+.add-on-line .check-row {margin:0;padding:0;background:transparent;}
+.add-on-line .check-row:has(:checked) .check-row-title { color:var(--color-link-light);font-weight:var(--weight-semibold);}
+.content-members {display:flex;flex-wrap:wrap;gap:var(--space-xs);}
+.add-on-line details.content-members {display:block;}
+#store-catalog .btn {min-height:var(--touch-min);}
+@media(max-width:1024px){
+  .launcher-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:768px){
+  .offer-line,.add-on-line {grid-template-columns:minmax(0,1fr);gap:var(--space-xxs);}
+  .offer-actions {justify-content:space-between;gap:var(--space-xs);}
+  .catalog-tools select {flex-grow:1;}
+  .catalog-list {padding-inline:var(--space-sm);}
+  .catalog-other {padding-inline:var(--space-sm);}
+  .owned-summary {margin-left:var(--space-xs);}
+  #store-catalog {padding-top:var(--space-lg);}
+}
+@media(max-width:550px){
+  .launcher-grid {grid-template-columns:minmax(0,1fr);gap:var(--space-md);}
+  .launcher-caption h3 {min-height:0;}
+  .launcher-note {font-size:var(--text-body-sm);}
+  .launcher-grid .launcher-art {aspect-ratio:460/185;}
 }

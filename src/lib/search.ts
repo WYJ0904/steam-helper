@@ -117,8 +117,16 @@ export function matchCuratedGame(game: GameRecord, rawText: string): { score: nu
     return { score: aliasBoundaryOk ? 470 : 410, reason: '别名匹配' };
   }
 
+  const bases = [zhCompact,zhCompact.replace(/重制版$/, ''),enCompact,...aliases.map(a=>a.compact)];
   let bestDlc: { nameZh: string; score: number } | null = null;
   for (const e of game.entitlements) {
+    if (e.isCrossGame) continue;
+    for (const base of bases) {
+      const rest = base && qCompact.startsWith(base) ? qCompact.slice(base.length) : '';
+      if (rest.length >= 2 && [e.nameZh,e.nameEn].some(title=>normalizeCompactKey(title).includes(rest))) {
+        return {score:810,reason:'包含「'+e.nameZh+'」'};
+      }
+    }
     if (String(e.appId ?? '') === qNorm) {
       bestDlc = { nameZh: e.nameZh, score: 380 };
       break;
@@ -170,7 +178,7 @@ export function searchGames(games: GameRecord[], rawQuery: string): SearchMatch[
       addOrUpgrade(directBase, 1000, `AppID ${parsed.appId}`);
     } else {
       for (const g of games) {
-        if (g.entitlements.some((e) => e.appId === parsed.appId)) {
+        if (g.entitlements.some((e) => !e.isCrossGame && e.appId === parsed.appId)) {
           addOrUpgrade(g, 980, `包含 DLC AppID ${parsed.appId}`);
         }
       }

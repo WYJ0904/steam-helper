@@ -284,7 +284,7 @@ export function getDlcStatusKey(gameAppId: number, entitlementId: string): strin
 export function getConfirmableDlcEntitlements(game: GameRecord) {
   return game.entitlements.filter(
     (e) =>
-      !e.isCrossGame &&
+      !e.isCrossGame && !e.isUnlisted && !e.isPlayableComponent && !['timed','unavailable','upcoming'].includes(e.availability??'') &&
       e.id !== game.baseEntitlementId &&
       e.category !== 'base' &&
       !e.isFree &&

@@ -155,6 +155,12 @@ export function resolveInput(value: unknown): ResolvedSteamInput | null {
   let q = value.trim();
   if (!q) return null;
 
+  const explicit = q.normalize('NFKC').match(/^(?:steam\s+)?app\s*id\s*[:#=]?\s*(\d+)$/i);
+  if (explicit) {
+    const id = parseId(explicit[1]);
+    return id ? {kind:'app',id} : null;
+  }
+
   // Allow pure fullwidth/halfwidth digit AppIDs from Chinese IME (never NFKC-fold URLs before host checks)
   if (/^[0-9０-９]+$/u.test(q)) {
     const id = parseId(q.normalize('NFKC'));

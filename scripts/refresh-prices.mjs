@@ -1,7 +1,7 @@
-// Extends catalog price refresh to generate validated diff snapshots + optional local D1 switch/rollback.
+// Extends catalog price refresh to generate validated diff snapshots + optional local/remote D1 switch/rollback.
 // Usage:
-//   node scripts/refresh-prices.mjs [--apply-local]
-//   node scripts/refresh-prices.mjs --rollback
+//   node scripts/refresh-prices.mjs [--apply|--apply-local] [--remote] [--env=production]
+//   node scripts/refresh-prices.mjs --rollback [--remote] [--env=production]
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -14,8 +14,21 @@ const snapshotsDir = path.join(__dirname, 'snapshots');
 fs.mkdirSync(snapshotsDir, { recursive: true });
 
 const args = process.argv.slice(2);
-const applyLocal = args.includes('--apply-local');
+const isRemote = args.includes('--remote');
+const envArg = args.find((a) => a.startsWith('--env='))?.slice(6) || (isRemote ? 'production' : '');
+const dbArg = args.find((a) => a.startsWith('--db='))?.slice(5) || 'DB';
+const applyTarget = args.includes('--apply') || args.includes('--apply-local');
+if (![dbArg, envArg].every((value) => /^[a-zA-Z0-9_-]*$/.test(value))) {
+  throw new Error('Use a binding and environment name containing letters, numbers, underscores or hyphens');
+}
 const isRollback = args.includes('--rollback');
+
+function targetFlags() {
+  const flags = [];
+  if (envArg) flags.push('--env', envArg);
+  flags.push(isRemote ? '--remote' : '--local');
+  return flags;
+}
 
 function esc(v) {
   if (v === null || v === undefined) return 'NULL';
@@ -25,21 +38,31 @@ function esc(v) {
 
 function runD1SqlFile(sqlFile) {
   const bin = process.platform === 'win32' ? 'wrangler.cmd' : 'wrangler';
-  execFileSync(bin, ['d1', 'execute', 'DB', '--local', `--file="${sqlFile}"`], {
+  execFileSync(bin, ['d1', 'execute', dbArg, ...targetFlags(), `--file=${path.relative(rootDir, sqlFile)}`], {
     cwd: rootDir,
     stdio: 'inherit',
     shell: process.platform === 'win32',
   });
 }
 
-if (isRollback) {
+function queryD1Json(sql) {
   const bin = process.platform === 'win32' ? 'wrangler.cmd' : 'wrangler';
-  const raw = execFileSync(bin, ['d1', 'execute', 'DB', '--local', '--json', '--command="SELECT key, value FROM catalog_meta;"'], {
-    cwd: rootDir,
-    encoding: 'utf8',
-    shell: process.platform === 'win32',
-  });
-  const meta = Object.fromEntries((JSON.parse(raw)?.[0]?.results ?? []).map((r) => [r.key, r.value]));
+  const tmpFile = path.join(snapshotsDir, `q-${Date.now()}.sql`);
+  fs.writeFileSync(tmpFile, sql, 'utf8');
+  try {
+    const raw = execFileSync(bin, ['d1', 'execute', dbArg, ...targetFlags(), '--json', `--file=${path.relative(rootDir, tmpFile)}`], {
+      cwd: rootDir,
+      encoding: 'utf8',
+      shell: process.platform === 'win32',
+    });
+    return JSON.parse(raw)?.[0]?.results ?? [];
+  } finally {
+    fs.rmSync(tmpFile, { force: true });
+  }
+}
+
+if (isRollback) {
+  const meta = Object.fromEntries(queryD1Json('SELECT key, value FROM catalog_meta;').map((r) => [r.key, r.value]));
   if (!meta.previous_price_version) {
     console.error('[refresh-prices] No previous_price_version found.');
     process.exit(1);
@@ -53,7 +76,7 @@ if (isRollback) {
     ].join('\n'),
   );
   runD1SqlFile(rbFile);
-  console.log(`[refresh-prices] Rolled back price version -> ${meta.previous_price_version}`);
+  console.log(`[refresh-prices] Rolled back price version (${isRemote ? 'remote' : 'local'}) -> ${meta.previous_price_version}`);
   process.exit(0);
 }
 
@@ -67,7 +90,7 @@ for (const file of files) {
     if (offer.entityKind !== 'sub') continue;
     const url = `https://store.steampowered.com/api/packagedetails?packageids=${offer.steamId}&cc=cn&l=schinese`;
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(8000) });
       if (!res.ok) continue;
       const json = await res.json();
       const pkg = json?.[String(offer.steamId)]?.data;
@@ -96,11 +119,11 @@ const reportPath = path.join(snapshotsDir, `${version}-report.json`);
 fs.writeFileSync(reportPath, JSON.stringify({ version, generatedAt: new Date().toISOString(), count: diffs.length, diffs }, null, 2));
 console.log(`[refresh-prices] Wrote diff report: ${path.relative(rootDir, reportPath)} (${diffs.length} verified CN prices, ${diffs.filter((d) => d.changed).length} changed).`);
 
-if (applyLocal && diffs.length > 0) {
+if (applyTarget && diffs.length > 0) {
   const sqlFile = path.join(snapshotsDir, `${version}.sql`);
   const nowIso = new Date().toISOString();
   const validUntil = new Date(Date.now() + 6 * 3600 * 1000).toISOString();
-  const lines = ['BEGIN TRANSACTION;'];
+  const lines = isRemote ? [] : ['BEGIN TRANSACTION;'];
   for (const d of diffs) {
     lines.push(
       `INSERT OR REPLACE INTO price_overrides (version, appid, offer_id, region, currency, price_minor, initial_minor, discount_percent, fetched_at, valid_until, source_url) VALUES (${esc(version)}, ${esc(d.appid)}, ${esc(d.offerId)}, 'CN', 'CNY', ${esc(d.fetchedMinor)}, ${esc(d.initialMinor)}, ${esc(d.discountPercent)}, ${esc(nowIso)}, ${esc(validUntil)}, ${esc(d.sourceUrl)});`,
@@ -108,8 +131,8 @@ if (applyLocal && diffs.length > 0) {
   }
   lines.push(`INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('previous_price_version', COALESCE((SELECT value FROM catalog_meta WHERE key = 'active_price_version'), ''));`);
   lines.push(`INSERT OR REPLACE INTO catalog_meta (key, value) VALUES ('active_price_version', ${esc(version)});`);
-  lines.push('COMMIT;');
+  if (!isRemote) lines.push('COMMIT;');
   fs.writeFileSync(sqlFile, lines.join('\n'));
   runD1SqlFile(sqlFile);
-  console.log(`[refresh-prices] Applied local price snapshot: ${version}`);
+  console.log(`[refresh-prices] Applied ${isRemote ? 'remote' : 'local'} price snapshot: ${version}`);
 }

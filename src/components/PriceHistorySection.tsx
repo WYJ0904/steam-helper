@@ -17,13 +17,16 @@ interface HistoryApiResponse {
 }
 
 export function PriceHistorySection({ game, region }: PriceHistorySectionProps) {
-  const [data, setData] = useState<HistoryApiResponse | null>(null);
+  const [history, setData] = useState<HistoryApiResponse | null>(null);
+  const data=history?.appid===game.appId && history.region===region?history:null;
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setData(null);
     setLoading(true);
-    fetch(`/api/history/${game.appId}?region=${region}`)
+    const ctrl=new AbortController();
+    fetch(`/api/history/${game.appId}?region=${region}`,{signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(8000)])})
       .then((res) => (res.ok ? res.json() : null))
       .then((json: HistoryApiResponse | null) => {
         if (!cancelled && json && Array.isArray(json.summaries)) {
@@ -38,6 +41,7 @@ export function PriceHistorySection({ game, region }: PriceHistorySectionProps) 
       });
     return () => {
       cancelled = true;
+      ctrl.abort();
     };
   }, [game.appId, region]);
 
@@ -51,7 +55,7 @@ export function PriceHistorySection({ game, region }: PriceHistorySectionProps) 
       <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <div className="notice-bar caption-sm">
           {data?.note ??
-            '历史价格来源：本站自建快照库（SteamDB 禁止抓取，IsThereAnyDeal 新 Key 暂未开放）。仅展示自开始记录以来的最低价与促销变化，并非 Steam 全历史最低价。'}
+            '仅展示本站开始记录以来的价格，历史价格不参与当前方案计算。'}
         </div>
 
         {loading && (

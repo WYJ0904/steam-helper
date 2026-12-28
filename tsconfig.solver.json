@@ -11,5 +11,5 @@
     "declaration": false,
     "resolveJsonModule": true
   },
-  "include": ["src/solver/**/*.ts", "src/types/**/*.ts", "src/data/verifiedPatches.ts", "src/lib/steamUrl.ts", "src/lib/steamIndex.ts", "src/lib/search.ts", "src/lib/onDemand.ts", "src/lib/steamParser.ts", "src/lib/steamInventory.ts", "src/lib/priceHistory.ts", "src/lib/regions.ts", "src/lib/format.ts", "src/lib/share.ts"]
+  "include": ["src/solver/**/*.ts", "src/types/**/*.ts", "src/data/verifiedPatches.ts", "src/lib/steamUrl.ts", "src/lib/steamIndex.ts", "src/lib/search.ts", "src/lib/searchIntent.ts", "src/lib/onDemand.ts", "src/lib/steamParser.ts", "src/lib/storeBrowse.ts", "src/lib/largeStore.ts", "src/lib/steamInventory.ts", "src/lib/priceHistory.ts", "src/lib/regions.ts", "src/lib/format.ts", "src/lib/share.ts"]
 }

@@ -12,9 +12,14 @@ import { REGION_CONFIG } from '../solver/recommend';
 import { formatDateShort, formatMoney, parseUserPriceToMinor } from '../lib/format';
 import { isSafeSteamStoreUrl } from '../lib/steamUrl';
 import { SteamImage } from '../components/SteamImage';
+import { LauncherPage } from './LauncherPage';
 import { GamePage } from './GamePage';
+import type { SharePayload } from '../lib/share';
 
 interface DynamicGamePageProps {
+  share?: Partial<SharePayload>;
+  launcherId?: number;
+  savedGames?: Record<string, SavedGameSelection>;
   appId: number;
   region: StoreRegion;
   selection: SavedGameSelection;
@@ -23,16 +28,19 @@ interface DynamicGamePageProps {
   onUpdateSelection: (next: SavedGameSelection) => void;
   onClearSelection: () => void;
   onToggleFavorite: () => void;
-  onSaveManualQuote: (offerId: string, priceMinor: number | null) => void;
+  onSaveManualQuote: (offerId: string, priceMinor: number | null, missingIds?: string[]) => void;
   onNavigate: (path: string) => void;
   onNotify: (msg: string) => void;
-  onRecordRecent?: (appId: number, title: string) => void;
+  onRecordRecent?: (appId: number, title: string, launcherId?: number) => void;
   importedLibrary?: ImportedLibraryState | null;
   onSetDlcStatus?: (gameAppId: number, entitlementId: string, status: DlcOwnershipStatus) => void;
 }
 
 export function DynamicGamePage({
   appId,
+  share,
+  launcherId,
+  savedGames,
   region,
   selection,
   isFavorite,
@@ -44,9 +52,11 @@ export function DynamicGamePage({
   onNavigate,
   onNotify,
   onRecordRecent,
-  importedLibrary,
-  onSetDlcStatus,
+  importedLibrary: localLibrary,
+  onSetDlcStatus: updateLocalLibrary,
 }: DynamicGamePageProps) {
+  const [trial, setTrial] = useState<SavedGameSelection | null>(null);
+  const [trialQuotes, setTrialQuotes] = useState<ManualQuotesMap>({});
   const [loading, setLoading] = useState(true);
   const [payload, setPayload] = useState<OnDemandGamePayload | null>(null);
   const [dynamicGame, setDynamicGame] = useState<GameRecord | null>(null);
@@ -72,7 +82,12 @@ export function DynamicGamePage({
     setBatchLoading(false);
     setBatchFailed(false);
 
-    fetch(`/api/games/${appId}?region=${region}`)
+    const controller = new AbortController();
+    const requested = launcherId ?? appId;
+    fetch(`/api/games/${requested}?region=${region}`, {
+      cache: retryCount ? 'reload' : 'default',
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(45000)]),
+    })
       .then(async (res) => {
         const json = (await res.json()) as {
           mode?: string;
@@ -81,9 +96,26 @@ export function DynamicGamePage({
           message?: string;
         };
         if (cancelled) return;
-        if (json.payload) {
+        if (
+          json.payload?.appid === requested &&
+          json.payload.region === region &&
+          json.payload.currency === regionMeta.currency
+        ) {
+          if (launcherId) {
+            const selected =
+              json.game?.appId === launcherId
+                ? json.game.storeScope?.titles?.find(
+                    (t) => t.appId === appId && t.storeScope?.launcherId === launcherId,
+                  )
+                : undefined;
+            if (selected && json.payload.status === 'ok') {
+              setPayload({ ...json.payload, appid: appId, title: selected.nameZh, storeUrl: selected.storeUrl });
+              setDynamicGame(selected);
+            } else setErrorText('未能从启动器核实这部作品，请返回重新选择，或按作品编号直接查询。');
+            return;
+          }
           setPayload(json.payload);
-          if (json.game && json.payload.status === 'ok') {
+          if (json.game?.appId === appId && json.payload.status === 'ok') {
             setDynamicGame(json.game);
           }
         } else {
@@ -98,8 +130,9 @@ export function DynamicGamePage({
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [appId, region, retryCount]);
+  }, [appId, launcherId, region, retryCount, regionMeta.currency]);
 
   // Sequential batch loader for deferred DLC IDs (avoids leaving items as "DLC 123456")
   const deferredCount = dynamicGame?.deferredDlcIds?.length ?? 0;
@@ -116,6 +149,7 @@ export function DynamicGamePage({
 
     let cancelled = false;
     const myKey = activeKeyRef.current;
+    const controller = new AbortController();
     const runBatches = async () => {
       setBatchLoading(true);
       let currentGame = dynamicGame;
@@ -124,14 +158,16 @@ export function DynamicGamePage({
       while (remaining.length > 0 && !cancelled && activeKeyRef.current === myKey) {
         const chunk = remaining.slice(0, 6);
         try {
-          const res = await fetch(
-            `/api/games/${appId}/dlcs?region=${region}&ids=${chunk.join(',')}`,
-          );
+          const res = await fetch(`/api/games/${appId}/dlcs?region=${region}&ids=${chunk.join(',')}`, {
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]),
+          });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const json = (await res.json()) as { dlcs?: ExtractedDlcInfo[] };
+          const json = (await res.json()) as { appId: number; region: StoreRegion; dlcs?: ExtractedDlcInfo[] };
+          if (json.appId !== appId || json.region !== region) throw new Error('DLC scope mismatch');
           if (cancelled || activeKeyRef.current !== myKey) return;
 
-          const returnedList = Array.isArray(json.dlcs) ? json.dlcs : [];
+          const returnedList = Array.isArray(json.dlcs) ? json.dlcs.filter((d) => chunk.includes(d.appid)) : [];
+          if (!returnedList.length) throw new Error('DLC batch unavailable');
           const returnedIds = new Set(returnedList.map((d) => d.appid));
           const unreturnedIds = chunk.filter((id) => !returnedIds.has(id));
           let nextGame = mergeDlcBatchIntoGame(currentGame, returnedList, region);
@@ -161,6 +197,7 @@ export function DynamicGamePage({
 
     void runBatches();
     return () => {
+      controller.abort();
       cancelled = true;
     };
     // Only kick off when the initial dynamicGame is ready or user retries a failed/unresolved batch
@@ -187,21 +224,52 @@ export function DynamicGamePage({
     const title = dynamicGame?.nameZh || payload?.title;
     if (title && payload?.status === 'ok' && recordedRef.current !== appId && onRecordRecent) {
       recordedRef.current = appId;
-      onRecordRecent(appId, title);
+      onRecordRecent(appId, title, dynamicGame?.storeScope?.launcherId);
     }
-  }, [dynamicGame?.nameZh, payload?.title, payload?.status, appId, onRecordRecent]);
+  }, [
+    dynamicGame?.nameZh,
+    dynamicGame?.storeScope?.launcherId,
+    payload?.title,
+    payload?.status,
+    appId,
+    onRecordRecent,
+  ]);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
       const title = dynamicGame?.nameZh || payload?.title;
-      document.title = title
-        ? `${title} · 实时解析 · TheWYJ`
-        : `AppID ${appId} · 按需查询 · TheWYJ`;
+      document.title = title ? `${title} · 实时解析 · TheWYJ` : `AppID ${appId} · 按需查询 · TheWYJ`;
     }
   }, [dynamicGame?.nameZh, payload?.title, appId]);
 
   // Unified V1.3 experience: render full exact-solver GamePage for valid dynamically parsed games!
   if (!loading && dynamicGame && payload?.status === 'ok') {
+    if (dynamicGame.storeScope?.titles)
+      return (
+        <LauncherPage
+          game={dynamicGame}
+          region={region}
+          onNavigate={onNavigate}
+          onRefresh={() => setRetryCount((c) => c + 1)}
+        />
+      );
+    // Never persist incoming share data without explicit consent. Validate
+    // all referenced grants against the returned work in the active market.
+    const shared = !!share?.goal;
+    const importedLibrary = shared ? undefined : localLibrary;
+    const onSetDlcStatus = shared ? undefined : updateLocalLibrary;
+    const allowed = new Set(
+      dynamicGame.entitlements.filter((e) => !e.isPlayableComponent && !e.isUnlisted).map((e) => e.id),
+    );
+    const safeValues = (ids: string[] | undefined) => [...new Set((ids ?? []).filter((k) => allowed.has(k)))];
+    const custom = safeValues(share?.target);
+    const preview = trial ?? {
+      goal: share?.goal === 'custom' && !custom.length ? 'story' : (share?.goal ?? 'story'),
+      customTargetIds: custom,
+      ownedIds: safeValues(share?.owned),
+      updatedAt: dynamicGame.catalogVerifiedAt,
+    };
+    const returnToGame = () => onNavigate('/game/' + appId + '/' + (launcherId ? '?launcher=' + launcherId : ''));
     const dlcBatchStatus =
       totalDlcCount > 0 && (deferredCount > 0 || unresolvedCount > 0 || batchFailed)
         ? {
@@ -217,14 +285,51 @@ export function DynamicGamePage({
     return (
       <GamePage
         game={dynamicGame}
+        savedGames={shared ? undefined : savedGames}
+        isTrialMode={shared}
+        onExitTrial={shared ? returnToGame : undefined}
+        onSaveTrial={
+          shared
+            ? () => {
+                onUpdateSelection(preview);
+                returnToGame();
+                onNotify('已保存当前的已购清单与目标');
+              }
+            : undefined
+        }
+        onRefresh={() => setRetryCount((c) => c + 1)}
         region={region}
-        selection={selection}
+        selection={shared ? preview : selection}
         isFavorite={isFavorite}
-        manualQuotes={manualQuotes}
-        onUpdateSelection={onUpdateSelection}
-        onClearSelection={onClearSelection}
+        manualQuotes={shared ? trialQuotes : manualQuotes}
+        onUpdateSelection={shared ? setTrial : onUpdateSelection}
+        onClearSelection={
+          shared
+            ? () => {
+                setTrial(null);
+                setTrialQuotes({});
+              }
+            : onClearSelection
+        }
         onToggleFavorite={onToggleFavorite}
-        onSaveManualQuote={onSaveManualQuote}
+        onSaveManualQuote={
+          shared
+            ? (key, value, missingIds) =>
+                setTrialQuotes((prev) => {
+                  const next = { ...prev };
+                  if (value === null) delete next[region + ':' + key];
+                  else
+                    next[region + ':' + key] = {
+                      region,
+                      currency: regionMeta.currency,
+                      priceMinor: value,
+                      missingIds,
+                      updatedAt: new Date().toISOString(),
+                    };
+                  return next;
+                })
+            : onSaveManualQuote
+        }
         onNotify={onNotify}
         onNavigate={onNavigate}
         dlcBatchStatus={dlcBatchStatus}
@@ -259,7 +364,12 @@ export function DynamicGamePage({
             <a
               href="/"
               className="caption-md"
-              style={{ color: 'var(--color-link-dark)', minHeight: '44px', display: 'inline-flex', alignItems: 'center' }}
+              style={{
+                color: 'var(--color-link-dark)',
+                minHeight: '44px',
+                display: 'inline-flex',
+                alignItems: 'center',
+              }}
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('/');
@@ -267,49 +377,59 @@ export function DynamicGamePage({
             >
               ← 返回搜索
             </a>
-            <span className="tag tag-soft">
-              {payload?.cache === 'hit' ? '已复用缓存' : '按需实时查询'}
-            </span>
+            <span className="tag tag-soft">{payload?.cache === 'hit' ? '已复用缓存' : '按需实时查询'}</span>
           </div>
 
           {loading ? (
             <div style={{ paddingBlock: '48px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h1 id="dyn-title" className="display-lg">正在解析 AppID {appId}…</h1>
+              <h1 id="dyn-title" className="display-lg">
+                正在解析 AppID {appId}…
+              </h1>
               <p className="caption-md body-mute-dark" style={{ margin: 0 }}>
-                正在向 Steam 公开商店接口读取该游戏的全部版本、程序包、捆绑包及 {regionMeta.label} 报价。
+                正在核对 {regionMeta.label} 的在售版本和价格。
               </p>
             </div>
-          ) : errorText || !payload || ['not_found', 'rate_limited', 'upstream_error', 'disabled'].includes(payload.status) ? (
-            <div style={{ paddingBlock: '32px', display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '640px' }}>
+          ) : errorText ||
+            !payload ||
+            ['not_found', 'rate_limited', 'upstream_error', 'disabled'].includes(payload.status) ? (
+            <div
+              style={{
+                paddingBlock: '32px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px',
+                maxWidth: '640px',
+              }}
+            >
               <span className="tag tag-warn" style={{ width: 'fit-content' }}>
                 {payload?.status === 'not_found'
-                  ? '未找到商品'
+                  ? '本区暂未查到'
                   : payload?.status === 'rate_limited'
-                    ? '请求限流'
+                    ? '请求较多，请稍后重试'
                     : payload?.status === 'disabled'
                       ? '实时查询未开启'
-                      : '上游暂不可用'}
+                      : '暂时无法连接商店'}
               </span>
               <h1 id="dyn-title" className="display-lg">
                 AppID {appId}
               </h1>
               <p className="body-md body-mute-dark" style={{ margin: 0 }}>
                 {errorText || payload?.message || '无法确认该商品信息。'}
+                {launcherId && (
+                  <button
+                    type="button"
+                    className="catalog-link"
+                    onClick={() => onNavigate('/game/' + appId + '/?launcher=0')}
+                  >
+                    直接查询作品
+                  </button>
+                )}
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => setRetryCount((c) => c + 1)}
-                >
+                <button type="button" className="btn btn-primary" onClick={() => setRetryCount((c) => c + 1)}>
                   重试查询
                 </button>
-                <a
-                  href={safeStoreUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-commerce"
-                >
+                <a href={safeStoreUrl} target="_blank" rel="noopener noreferrer" className="btn btn-commerce">
                   前往 Steam 商店核实
                 </a>
               </div>
@@ -324,7 +444,9 @@ export function DynamicGamePage({
                   <div className="summary-bar" style={{ marginTop: '8px' }}>
                     <span className="tag tag-blue">{regionMeta.label}</span>
                     <span>AppID {payload.appid}</span>
-                    <span>{payload.type === 'dlc' ? 'DLC 扩展' : payload.type === 'game' ? '游戏本体' : payload.type}</span>
+                    <span>
+                      {payload.type === 'dlc' ? 'DLC 扩展' : payload.type === 'game' ? '游戏本体' : payload.type}
+                    </span>
                     {payload.releaseDate && <span>{payload.releaseDate}</span>}
                   </div>
                 </div>
@@ -351,10 +473,16 @@ export function DynamicGamePage({
               </div>
 
               <aside className="primary-verdict-card" aria-label="公开参考价与核验入口">
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                  <span className="tag tag-blue">
-                    {payload.status === 'dlc' ? 'DLC 条目' : '公开参考价'}
-                  </span>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '8px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <span className="tag tag-blue">{payload.status === 'dlc' ? 'DLC 条目' : '公开参考价'}</span>
                   <span className="caption-sm" style={{ color: 'var(--color-mute-dark)' }}>
                     {formatDateShort(new Date(payload.observedAt).toISOString())}
                     {payload.cache === 'hit' ? ' · 缓存命中' : ''}
@@ -380,12 +508,7 @@ export function DynamicGamePage({
                 </p>
 
                 <div className="verdict-actions">
-                  <a
-                    href={safeStoreUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-commerce"
-                  >
+                  <a href={safeStoreUrl} target="_blank" rel="noopener noreferrer" className="btn btn-commerce">
                     去 Steam 商店查看
                   </a>
                   {payload.status === 'dlc' && payload.parentAppId && (

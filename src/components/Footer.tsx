@@ -32,6 +32,8 @@ export function Footer({ onNavigate }: FooterProps) {
           <div className="footer-inline-col">
             <h2 className="footer-heading">署名</h2>
             <ul className="footer-links">
+              <li><a href="https://www.thewyj.uk">Original software by WYJ0904 — https://www.thewyj.uk</a></li>
+              <li><a href="https://github.com/WYJ0904/steam-helper">源代码与许可</a></li>
               <li><span className="caption-sm">视觉规范：VoltAgent/awesome-design-md (MIT)</span></li>
               <li><span className="caption-sm">非 Valve / Steam / Sony 官方网站</span></li>
             </ul>

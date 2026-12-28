@@ -7,10 +7,11 @@ import type {
   GameRecord,
   ManualQuotesMap,
   Offer,
+  PriceSnapshot,
   StoreRegion,
 } from '../types/catalog.js';
-import { resolveEffectiveOwned } from './ownership.js';
-import { buildCompleteQuotes, isSnapshotExpired, REGION_CONFIG, type ExternalOfferFootprint } from './recommend.js';
+import { expandGrants, resolveEffectiveOwned } from './ownership.js';
+import { buildCompleteQuotes, currentQuote, isSnapshotExpired, REGION_CONFIG } from './recommend.js';
 import { solveDetailed } from './solve.js';
 import type { SolverOffer } from './types.js';
 
@@ -20,6 +21,35 @@ export interface CartGameRequest {
   game: GameRecord;
   directOwnedIds: string[];
   targetIds: string[];
+}
+
+interface CartOfferBucket {
+  offer: Offer;
+  grants: Set<string>;
+  requires: Set<string>;
+  sources: { game: GameRecord; offer: Offer }[];
+}
+
+// A launcher may sell the exact same DLC for several compatible works.
+// Only split a package if every source independently lists that same right
+// and all those works. Ordinary cross-game sets keep all prerequisites.
+function compatibleEntries(bucket: CartOfferBucket) {
+  const {sources, requires, offer} = bucket;
+  if (requires.size < 2 || requires.size !== sources.length || offer.offerKind !== 'fixed') return false;
+  const launcher = sources[0].game.storeScope?.launcherId;
+  const right = offer.grants[0]?.entitlementId;
+  if (!launcher || !right) return false;
+  return sources.every(({game, offer: row}) => {
+    if (game.storeScope?.launcherId !== launcher || row.entityKind !== 'sub' ||
+        row.steamId !== offer.steamId || row.contentsIncomplete || row.blockedBy ||
+        row.purchaseEligibility === 'unverified' ||
+        row.requires.length !== 1 || row.requires[0] !== game.baseEntitlementId ||
+        row.grants.length !== 1 || row.grants[0].entitlementId !== right) return false;
+    const item = game.entitlements.find(e => e.id === right);
+    return item?.appId && right === 'app/' + item.appId && item.category !== 'base' &&
+      !item.isCrossGame && !item.isUnlisted &&
+      sources.every(s => item.compatibleTitles?.includes(s.game.appId));
+  });
 }
 
 export interface CartLineItem {
@@ -113,13 +143,14 @@ export function solveShoppingCart(
   const targetSet = new Set<string>();
 
   for (const { game, directOwnedIds, targetIds } of uniqueEntries) {
+    const requested = new Set(targetIds);
     const eff = resolveEffectiveOwned(game, directOwnedIds);
     for (const id of eff.effectiveIds) ownedSet.add(id);
     for (const id of targetIds) targetSet.add(id);
     for (const e of game.entitlements) {
       if (e.isFree) entIsFree.set(e.id, true);
-      if (e.includes?.length) entIncludes.set(e.id, e.includes);
-      if (!e.isCrossGame) {
+      if (e.includes?.length || !entIncludes.has(e.id)) entIncludes.set(e.id, e.includes ?? []);
+      if (!e.isCrossGame && requested.has(e.id)) {
         let gSet = entToGames.get(e.id);
         if (!gSet) {
           gSet = new Set();
@@ -130,6 +161,7 @@ export function solveShoppingCart(
     }
   }
 
+  for (const id of expandGrants(ownedSet, entIncludes)) ownedSet.add(id);
   const targetIds = [...targetSet];
   const missingIds = targetIds.filter((id) => !ownedSet.has(id));
   if (missingIds.length === 0) {
@@ -159,47 +191,93 @@ export function solveShoppingCart(
 
   // Merge offers across all games by canonical offer.id (so shared cross-game bundles deduplicate
   // AND a valid price from one game is NEVER overwritten/lost by a missing/null price on another game!)
-  const mergedOffers = new Map<string, { offer: Offer; grants: Set<string>; requires: Set<string> }>();
+  function blockedAt(snap: PriceSnapshot | undefined, market: StoreRegion) {
+    if (
+      !snap ||
+      snap.purchasable !== false ||
+      snap.region !== market ||
+      snap.currency !== REGION_CONFIG[market].currency ||
+      isSnapshotExpired(snap, nowMs).expired
+    )
+      return -Infinity;
+    const time = Date.parse(snap.fetchedAt);
+    return Number.isFinite(time) && time <= nowMs ? time : -Infinity;
+  }
+  const conflicts = new Set<string>();
+  const mergedOffers = new Map<string, CartOfferBucket>();
   for (const { game } of uniqueEntries) {
     for (const offer of game.offers) {
       let bucket = mergedOffers.get(offer.id);
       if (!bucket) {
         bucket = {
           offer: { ...offer, prices: { ...offer.prices } },
+          sources: [],
           grants: new Set(),
           requires: new Set(offer.requires),
         };
         mergedOffers.set(offer.id, bucket);
       } else {
+        if (bucket.offer.offerKind !== offer.offerKind) conflicts.add(offer.id);
         // Merge per-region prices: keep valid non-null snapshot if existing is missing or null!
         const nextPrices = { ...bucket.offer.prices };
         for (const [regKey, snap] of Object.entries(offer.prices)) {
           const r = regKey as StoreRegion;
           const prevSnap = nextPrices[r];
-          const prevValid = prevSnap && prevSnap.priceMinor !== null && prevSnap.purchasable;
-          const nextValid = snap && snap.priceMinor !== null && snap.purchasable;
-          if (!prevSnap || (!prevValid && nextValid)) {
+          const prevValid = currentQuote(prevSnap, r, nowMs);
+          const nextValid = currentQuote(snap, r, nowMs);
+          const nextBlock = blockedAt(snap, r);
+          const prevBlock = blockedAt(prevSnap, r);
+          const newerBlock =
+            nextBlock !== -Infinity &&
+            nextBlock >= prevBlock &&
+            (!prevValid || nextBlock >= Date.parse(prevSnap.fetchedAt));
+          const newerPrice =
+            nextValid &&
+            Date.parse(snap.fetchedAt) > prevBlock &&
+            (!prevValid || Date.parse(snap.fetchedAt) > Date.parse(prevSnap.fetchedAt));
+          if (!prevSnap || newerPrice || newerBlock) {
             nextPrices[r] = snap;
           }
         }
         const preferredBase = bucket.offer.contentsIncomplete && !offer.contentsIncomplete ? offer : bucket.offer;
         bucket.offer = { ...preferredBase, prices: nextPrices };
       }
-      for (const g of offer.grants) {
-        bucket.grants.add(g.entitlementId);
-        for (const childId of entIncludes.get(g.entitlementId) ?? []) {
-          bucket.grants.add(childId);
-        }
-      }
+      bucket.sources.push({ game, offer });
+      for (const grant of expandGrants(
+        offer.grants.map((g) => g.entitlementId),
+        entIncludes,
+      ))
+        bucket.grants.add(grant);
       for (const r of offer.requires) bucket.requires.add(r);
     }
   }
 
+  for (const id of conflicts) {
+    mergedOffers.delete(id);
+    notes.push('同一商品的购买规则有冲突，已排除 ' + id);
+  }
+
+  // Variant keys exist only inside this solve. Their grants are identical,
+  // so a second route cannot add any rights after the first one is used.
+  for (const [id, bucket] of [...mergedOffers]) {
+    if (!compatibleEntries(bucket)) continue;
+    mergedOffers.delete(id);
+    for (const { offer } of bucket.sources) {
+      const parent = offer.requires[0];
+      mergedOffers.set(id + '@' + parent, {
+        ...bucket,
+        offer: { ...bucket.offer, requires: [parent] },
+        requires: new Set([parent]),
+      });
+    }
+  }
+
   const buildOfferSetFor = (
-    offerBuckets: Map<string, { offer: Offer; grants: Set<string>; requires: Set<string> }>,
+    offerBuckets: Map<string, CartOfferBucket>,
     localOwnedSet: Set<string>,
     localEntIsFree: Map<string, boolean>,
     strictConfirmedOnly: boolean,
+    localIncludes = entIncludes,
   ): {
     solverOffers: SolverOffer[];
     metaById: Map<string, Omit<CartLineItem, 'coveredGameAppIds' | 'isCrossGameSaving'>>;
@@ -207,19 +285,29 @@ export function solveShoppingCart(
     const solverOffers: SolverOffer[] = [];
     const metaById = new Map<string, Omit<CartLineItem, 'coveredGameAppIds' | 'isCrossGameSaving'>>();
 
-    const externalFootprints: ExternalOfferFootprint[] = [...offerBuckets.entries()].map(
-      ([oid, b]) => ({ id: oid, grantIds: b.grants }),
-    );
-
     for (const [id, bucket] of offerBuckets.entries()) {
       const offer = bucket.offer;
       const grantIds = [...bucket.grants];
       if (grantIds.length === 0) continue;
       if (grantIds.every((gid) => localOwnedSet.has(gid))) continue;
 
-      const manual = manualQuotes[`${region}:${id}`];
+      const snap = offer.prices[region];
+      if (snap?.purchasable === false) continue;
+      const manual = manualQuotes[region + ':' + offer.id];
+      // A personal complete-set quote covers exactly the rights missing
+      // when it was recorded. A later checkout step must match too.
+      const scoped =
+        !!manual &&
+        offer.offerKind === 'complete' &&
+        (manual?.missingIds !== undefined || bucket.sources.some((s) => s.game.storeScope));
+      const missing = scoped ? grantIds.filter((gid) => !localOwnedSet.has(gid)) : [];
+      const quoted = manual?.missingIds;
       if (
         manual &&
+        (!scoped ||
+          (Array.isArray(quoted) &&
+            quoted.length === missing.length &&
+            missing.every((gid) => quoted.includes(gid)))) &&
         manual.region === region &&
         manual.currency === currency &&
         Number.isSafeInteger(manual.priceMinor) &&
@@ -229,16 +317,18 @@ export function solveShoppingCart(
         solverOffers.push({
           id,
           items: grantIds,
-          kind: offer.offerKind === 'complete' ? 'fixed' : offer.offerKind,
-          price: manual.priceMinor,
+          kind: offer.offerKind === 'complete' && !scoped ? 'fixed' : offer.offerKind,
+          price: scoped ? null : manual.priceMinor,
+          quotes: scoped ? [{ missing, price: manual.priceMinor }] : undefined,
           requires: [...bucket.requires],
+          blockedBy: offer.blockedBy,
           region,
           currency,
           available: true,
           verified: true,
         });
         metaById.set(id, {
-          offerId: id,
+          offerId: offer.id,
           offer,
           nameZh: offer.nameZh,
           storeUrl: offer.storeUrl,
@@ -252,21 +342,30 @@ export function solveShoppingCart(
         continue;
       }
 
-      const snap = offer.prices[region];
-      if (!snap || !snap.purchasable) continue;
-      const { expired, promoEnded } = isSnapshotExpired(snap, nowMs);
-      if (expired || promoEnded) continue;
-      if (snap.priceMinor === null || !Number.isSafeInteger(snap.priceMinor) || snap.priceMinor < 0) continue;
-
-      if (strictConfirmedOnly && (offer.contentsIncomplete || offer.offerKind === 'complete' || snap.isEstimated)) {
+      if (!currentQuote(snap, region, nowMs)) continue;
+      if (
+        snap.priceMinor === 0 &&
+        offer.offerKind !== 'complete' &&
+        !grantIds.every((gid) => localEntIsFree.get(gid))
+      )
+        continue;
+      const uncertain = offer.purchaseEligibility === 'unverified' || snap.isEstimated;
+      if (strictConfirmedOnly && (offer.contentsIncomplete || offer.offerKind === 'complete' || uncertain)) {
         continue;
       }
 
       if (offer.offerKind === 'complete') {
-        const { quotes, completeItems, freeItems, exactCurrentPrice } = buildCompleteQuotes(offer, snap, localOwnedSet, {
-          isEntitlementFree: (gid) => Boolean(localEntIsFree.get(gid)),
-          externalOffers: externalFootprints,
-        });
+        if (offer.contentsIncomplete) continue;
+        const { quotes, completeItems, freeItems, exactCurrentPrice } = buildCompleteQuotes(
+          offer,
+          snap,
+          localOwnedSet,
+          {
+            isEntitlementFree: (gid) => Boolean(localEntIsFree.get(gid)),
+            includes: localIncludes,
+            groupsOnly: true,
+          },
+        );
         if (completeItems.length === 0 && quotes.length === 0) continue;
         solverOffers.push({
           id,
@@ -277,13 +376,14 @@ export function solveShoppingCart(
           completeItems: completeItems.length > 0 ? completeItems : undefined,
           freeItems: freeItems.length > 0 ? freeItems : undefined,
           requires: [...bucket.requires],
+          blockedBy: offer.blockedBy,
           region,
           currency,
           available: true,
           verified: true,
         });
         metaById.set(id, {
-          offerId: id,
+          offerId: offer.id,
           offer,
           nameZh: offer.nameZh,
           storeUrl: offer.storeUrl,
@@ -299,7 +399,7 @@ export function solveShoppingCart(
 
       const isFreeClaim = snap.priceMinor === 0 && grantIds.every((gid) => Boolean(localEntIsFree.get(gid)));
       const certainty: CartLineItem['priceCertainty'] =
-        snap.isEstimated || offer.contentsIncomplete ? 'checkout_only' : 'confirmed';
+        uncertain || offer.contentsIncomplete ? 'checkout_only' : 'confirmed';
 
       solverOffers.push({
         id,
@@ -307,13 +407,14 @@ export function solveShoppingCart(
         kind: offer.offerKind,
         price: snap.priceMinor,
         requires: [...bucket.requires],
+        blockedBy: offer.blockedBy,
         region,
         currency,
         available: true,
         verified: true,
       });
       metaById.set(id, {
-        offerId: id,
+        offerId: offer.id,
         offer,
         nameZh: offer.nameZh,
         storeUrl: offer.storeUrl,
@@ -336,6 +437,7 @@ export function solveShoppingCart(
   let usedFallbackFromComplete = false;
   let chosen = buildOfferSetFor(mergedOffers, ownedSet, entIsFree, mode === 'complete_content');
   let res = solveDetailed({
+    catalogBases:uniqueEntries.every(e=>e.game.storeScope)?uniqueEntries.map(e=>e.game.baseEntitlementId):undefined,
     owned: [...ownedSet],
     target: targetIds,
     region,
@@ -348,6 +450,7 @@ export function solveShoppingCart(
     notes.push('部分目标仅存在「集齐一套」动态捆绑包或待核实版本，已回退纳入结算时确认项。');
     chosen = buildOfferSetFor(mergedOffers, ownedSet, entIsFree, false);
     res = solveDetailed({
+      catalogBases:uniqueEntries.every(e=>e.game.storeScope)?uniqueEntries.map(e=>e.game.baseEntitlementId):undefined,
       owned: [...ownedSet],
       target: targetIds,
       region,
@@ -391,31 +494,29 @@ export function solveShoppingCart(
     const gEntIncludes = new Map<string, string[]>();
     for (const e of game.entitlements) {
       if (e.isFree) gEntIsFree.set(e.id, true);
-      if (e.includes?.length) gEntIncludes.set(e.id, e.includes);
+      gEntIncludes.set(e.id, e.includes ?? []);
     }
-    const gBuckets = new Map<string, { offer: Offer; grants: Set<string>; requires: Set<string> }>();
+    const gBuckets = new Map<string, CartOfferBucket>();
     for (const offer of game.offers) {
-      const grants = new Set<string>();
-      for (const g of offer.grants) {
-        grants.add(g.entitlementId);
-        for (const childId of gEntIncludes.get(g.entitlementId) ?? []) grants.add(childId);
-      }
-      gBuckets.set(offer.id, { offer, grants, requires: new Set(offer.requires) });
+      const grants = expandGrants(offer.grants.map(g => g.entitlementId), gEntIncludes);
+      gBuckets.set(offer.id, { offer, grants, requires: new Set(offer.requires), sources: [{ game, offer }] });
     }
     const gSet = buildOfferSetFor(
       gBuckets,
       gOwnedSet,
       gEntIsFree,
       mode === 'complete_content' && !usedFallbackFromComplete,
+      gEntIncludes,
     );
     const gRes = solveDetailed({
+      catalogBase:game.storeScope?game.baseEntitlementId:undefined,
       owned: gEff.effectiveIds,
       target: gTargets,
       region,
       currency,
       offers: gSet.solverOffers,
     });
-    if (!gRes) {
+    if (!gRes?.exhaustive) {
       separateAllOk = false;
       break;
     }
@@ -423,7 +524,6 @@ export function solveShoppingCart(
   }
 
   const missingSet = new Set(missingIds);
-  const solverOfferById = new Map(chosen.solverOffers.map((so) => [so.id, so]));
   const simOwned = new Set<string>(ownedSet);
   const lines: CartLineItem[] = [];
   let confirmedTotalMinor = 0;
@@ -431,55 +531,24 @@ export function solveShoppingCart(
   let manualTotalMinor = 0;
   const crossGameOfferIds: string[] = [];
 
-  for (const id of res.ids) {
+  for (const [index, id] of res.ids.entries()) {
     const meta = chosen.metaById.get(id);
     if (!meta) continue;
-    const solverOffer = solverOfferById.get(id);
     const grants = mergedOffers.get(id)?.grants ?? new Set<string>();
     const touchedGames = new Set<number>();
     // BUG-12 fix: count cross-game coverage STRICTLY on missing requested target entitlements!
     for (const gid of grants) {
-      if (!missingSet.has(gid)) continue;
+      if (!missingSet.has(gid) || simOwned.has(gid)) continue;
       for (const appId of entToGames.get(gid) ?? []) {
         touchedGames.add(appId);
       }
     }
     const coveredGameAppIds = [...touchedGames].sort((a, b) => a - b);
     const isCrossGameSaving = coveredGameAppIds.length >= 2;
-    if (isCrossGameSaving) crossGameOfferIds.push(id);
+    if (isCrossGameSaving) crossGameOfferIds.push(meta.offerId);
 
-    // Recompute dynamic CTS price sequentially against the real remaining unowned items
-    // at THIS purchase step so earlier offers in res.ids properly reduce the bundle estimate.
-    let stepPriceMinor = meta.priceMinor;
-    if (solverOffer?.kind === 'complete') {
-      const addedItems = solverOffer.items.filter((gid) => !simOwned.has(gid));
-      if (Array.isArray(solverOffer.completeItems) && solverOffer.completeItems.length > 0) {
-        let sum = 0;
-        for (const g of solverOffer.completeItems) {
-          if (g.items.some((gid) => !simOwned.has(gid))) {
-            sum += g.price;
-          }
-        }
-        const freeSet = new Set(solverOffer.freeItems ?? []);
-        if (
-          Number.isSafeInteger(sum) &&
-          sum >= 0 &&
-          (sum > 0 || addedItems.every((gid) => freeSet.has(gid)))
-        ) {
-          stepPriceMinor = sum;
-        }
-      } else if (Array.isArray(solverOffer.quotes) && solverOffer.quotes.length > 0) {
-        const missingKey = [...new Set(addedItems)].sort().join('\u0000');
-        const matchedQuote = solverOffer.quotes.find(
-          (q) => [...new Set(q.missing)].sort().join('\u0000') === missingKey,
-        );
-        if (matchedQuote && Number.isSafeInteger(matchedQuote.price) && matchedQuote.price >= 0) {
-          stepPriceMinor = matchedQuote.price;
-        }
-      }
-    }
-
-    for (const gid of solverOffer?.items ?? grants) {
+    const stepPriceMinor = res.stepPrices[index];
+    for (const gid of grants) {
       simOwned.add(gid);
     }
 
@@ -491,7 +560,7 @@ export function solveShoppingCart(
   }
 
   const combinedTotalMinor = confirmedTotalMinor + manualTotalMinor + checkoutEstimatedMinor;
-  const separateTotalMinor = separateAllOk ? separateSum : null;
+  const separateTotalMinor = res.exhaustive && separateAllOk ? separateSum : null;
   const savedByCrossGameMinor =
     separateTotalMinor !== null && separateTotalMinor > combinedTotalMinor
       ? separateTotalMinor - combinedTotalMinor

@@ -6,6 +6,10 @@ import { InventoryImportPanel } from '../components/InventoryImportPanel';
 import { ShoppingListPanel } from '../components/ShoppingListPanel';
 
 interface FavoritesPageProps {
+  favoriteLimit:number;
+  onMore:()=>void;
+  failed:number[];
+  onRetry:()=>void;
   games: GameRecord[];
   region: StoreRegion;
   favoriteIds: number[];
@@ -25,6 +29,10 @@ interface FavoritesPageProps {
 
 export function FavoritesPage({
   games,
+  failed,
+  favoriteLimit,
+  onMore,
+  onRetry,
   region,
   favoriteIds,
   recentIds,
@@ -93,6 +101,12 @@ export function FavoritesPage({
             onNavigate={onNavigate}
           />
 
+          {!!failed.length && (
+            <div className="notice-bar notice-warn" role="status">
+              有 {failed.length} 款游戏未能刷新，暂时只比较有效报价。
+              <button className="btn btn-primary btn-compact" onClick={onRetry}>重试</button>
+            </div>
+          )}
           <ShoppingListPanel
             games={games}
             region={region}
@@ -103,9 +117,19 @@ export function FavoritesPage({
 
           <div>
             <h2 className="display-md" style={{ marginBottom: '24px' }}>
-              我的收藏（{favorites.length}）
+              我的收藏（{favoriteIds.length}）
             </h2>
-            {favorites.length === 0 ? (
+            {favoriteIds.length>favoriteLimit && (
+              <button className="btn btn-secondary-light btn-compact" onClick={onMore}>继续加载收藏</button>
+            )}
+            {favoriteIds.slice(0,favoriteLimit).filter(id=>!favorites.some(g=>g.appId===id)).map(id=>(
+              <div className="support-row" key={id}>
+                <a href={'/game/'+id+'/'}>{recentItems.find(x=>x.appId===id)?.title??'AppID '+id}</a>
+                <span>{failed.includes(id)?'暂未取得详情':'正在核对商店价格…'}</span>
+                <button className="btn btn-secondary-light btn-compact" onClick={()=>onRemoveFavorite(id)}>取消收藏</button>
+              </div>
+            ))}
+            {favoriteIds.length === 0 ? (
               <div className="notice-bar">
                 还没有收藏游戏。进入任意游戏详情页点击「收藏」，方便下次直接看补齐价。
               </div>

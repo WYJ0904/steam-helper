@@ -108,13 +108,61 @@ const server = http.createServer(async (req, res) => {
     let target = null;
     const cc = (u.searchParams.get('cc') || 'cn').toLowerCase();
 
-    if (u.pathname === '/api/appdetails') {
+    if (u.pathname === '/api/storeitems') {
+      const ids = (u.searchParams.get('ids') || '').split(',');
+      if (!ids.every(validId) || ids.length > 10 || !validCc(cc)) {
+        res.writeHead(400);
+        return res.end();
+      }
+      const params = {
+        ids: ids.map((n) => ({ appid: Number(n) })),
+        context: { country_code: cc.toUpperCase(), language: 'schinese' },
+        data_request: {
+          include_all_purchase_options: true,
+          include_included_items: true,
+          include_related_items: true,
+          include_basic_info: true,
+          include_release: true,
+          include_full_description: true,
+          include_assets: u.searchParams.get('art') === '1',
+        },
+      };
+      target =
+        'https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=' +
+        encodeURIComponent(JSON.stringify(params));
+    } else if (u.pathname === '/api/quotes') {
+      const ids=JSON.parse(u.searchParams.get('ids')||'null');
+      if (!Array.isArray(ids)||!ids.length||ids.length>40||!validCc(cc)||
+        !ids.every(o=>o&&Object.keys(o).length===1&&['appid','packageid','bundleid'].includes(Object.keys(o)[0])&&
+          Number.isInteger(Object.values(o)[0])&&validId(Object.values(o)[0]))){res.writeHead(400);return res.end();}
+      const params={ids,context:{country_code:cc.toUpperCase(),language:'schinese'},data_request:{include_all_purchase_options:true}};
+      target='https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json='+encodeURIComponent(JSON.stringify(params));
+    } else if(u.pathname==='/api/descriptions'){
+      const ids=(u.searchParams.get('ids')||'').split(',');
+      if(!ids.every(validId)||ids.length>12||!validCc(cc)){res.writeHead(400);return res.end();}
+      const params={ids:ids.map(s=>({appid:Number(s)})),context:{country_code:cc.toUpperCase(),language:'english'},data_request:{include_related_items:true,include_full_description:true}};
+      target='https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json='+encodeURIComponent(JSON.stringify(params));
+    } else if (u.pathname === '/api/suboptions') {
+      const ids=(u.searchParams.get('ids')||'').split(',');
+      if (!ids.every(validId)||ids.length>24||!validCc(cc)){res.writeHead(400);return res.end();}
+      const params={ids:ids.map(s=>({packageid:Number(s)})),context:{country_code:cc.toUpperCase(),language:'schinese'},data_request:{include_all_purchase_options:true,include_included_items:true,include_related_items:true}};
+      target='https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json='+encodeURIComponent(JSON.stringify(params));
+    } else if (u.pathname === '/api/browse') {
+      const appid = u.searchParams.get('appid');
+      if (!validId(appid) || !validCc(cc)) {
+        res.writeHead(400);
+        return res.end();
+      }
+      const params = {ids:[{appid:Number(appid)}],context:{country_code:cc.toUpperCase(),language:'schinese'},
+        data_request:{include_all_purchase_options:true,include_basic_info:true,include_related_items:true,include_release:true,include_included_items:true}};
+      target = 'https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json='+encodeURIComponent(JSON.stringify(params));
+    } else if (u.pathname === '/api/appdetails') {
       const appids = u.searchParams.get('appids');
       if (!validId(appids) || !validCc(cc)) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         return res.end(JSON.stringify({ error: 'invalid_params' }));
       }
-      target = `https://store.steampowered.com/api/appdetails?appids=${appids}&cc=${cc}&l=schinese`;
+      target = `https://store.steampowered.com/api/appdetails?appids=${appids}&cc=${cc}&l=${u.searchParams.get('l')==='english'?'english':'schinese'}`;
     } else if (u.pathname === '/api/packagedetails') {
       const pkgids = u.searchParams.get('packageids');
       if (!validId(pkgids) || !validCc(cc)) {
@@ -145,6 +193,7 @@ const server = http.createServer(async (req, res) => {
       });
       if (!htmlRes.ok) {
         const status = htmlRes.status >= 300 && htmlRes.status < 400 ? 502 : htmlRes.status;
+        if (status===429 && htmlRes.headers.has('retry-after')) res.setHeader('Retry-After',htmlRes.headers.get('retry-after'));
         res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         return res.end(JSON.stringify({ error: 'upstream_error', status: htmlRes.status }));
       }
@@ -179,6 +228,7 @@ const server = http.createServer(async (req, res) => {
       });
       if (!htmlRes.ok) {
         const status = htmlRes.status >= 300 && htmlRes.status < 400 ? 502 : htmlRes.status;
+        if (status===429 && htmlRes.headers.has('retry-after')) res.setHeader('Retry-After',htmlRes.headers.get('retry-after'));
         res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         return res.end(JSON.stringify({ error: 'upstream_error', status: htmlRes.status }));
       }
@@ -331,7 +381,8 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(JSON.stringify({ error: 'upstream_redirect_blocked', status: upstream.status }));
     }
-    const body = await readTextLimited(upstream, MAX_JSON_BYTES);
+    const body = await readTextLimited(upstream, u.pathname==='/api/storeitems'?MAX_JSON_BYTES*5:MAX_JSON_BYTES);
+    if(upstream.status===429&&upstream.headers.has('retry-after'))res.setHeader('Retry-After',upstream.headers.get('retry-after'));
     res.writeHead(upstream.status, {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',

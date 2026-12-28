@@ -1,16 +1,10 @@
-import type { GoalId, ManualQuotesMap, StoreRegion } from '../types/catalog.js';
+import type { SavedGameSelection, ManualQuotesMap, StoreRegion } from '../types/catalog.js';
 import type { ImportedLibraryState } from './steamInventory.js';
 import { isSupportedRegion } from './regions.js';
 
 const STORAGE_KEY = 'thewyj_steam_state_v1';
 
-export interface SavedGameSelection {
-  ownedIds: string[];
-  goal: GoalId;
-  customTargetIds: string[];
-  presetEditionId?: string;
-  updatedAt: string;
-}
+export type {SavedGameSelection} from '../types/catalog.js';
 
 export interface RecentGameItem {
   appId: number;
@@ -21,6 +15,7 @@ export interface RecentGameItem {
 export interface LocalUserState {
   region: StoreRegion;
   favorites: number[];
+  launchers?:Record<number,number>;
   recent: number[];
   recentItems: RecentGameItem[];
   games: Record<string, SavedGameSelection>;
@@ -94,6 +89,7 @@ export function loadUserState(): LocalUserState {
       favorites: Array.isArray(parsed.favorites) ? parsed.favorites.filter((n) => Number.isInteger(n)) : [],
       recent: Array.isArray(parsed.recent) ? parsed.recent.filter((n) => Number.isInteger(n)) : [],
       recentItems,
+      launchers: Object.fromEntries(Object.entries(parsed.launchers??{}).filter(([k,v])=>/^[1-9]\d{0,9}$/.test(k)&&Number.isInteger(v)&&v>0&&v<=4294967295&&v!==Number(k))),
       games: parsed.games && typeof parsed.games === 'object' ? parsed.games : {},
       manualQuotes: parsed.manualQuotes && typeof parsed.manualQuotes === 'object' ? parsed.manualQuotes : {},
       importedLibrary,

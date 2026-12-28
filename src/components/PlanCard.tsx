@@ -56,7 +56,7 @@ export function PlanCard({ plan, game, isPrimary = false, onOpenManualQuote }: P
             const safeUrl = isSafeSteamStoreUrl(info.offer.storeUrl) ? info.offer.storeUrl : game.storeUrl;
             return (
               <li
-                key={info.offer.id}
+                key={info.offer.id} data-step={info.offer.id}
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -75,14 +75,14 @@ export function PlanCard({ plan, game, isPrimary = false, onOpenManualQuote }: P
                   {info.isManual
                     ? '手动报价（仅本机）'
                     : info.isFreeClaim
-                      ? '拥有本体后可直接免费领取'
+                      ? info.offer.requires.length ? '满足前置条件后可免费领取' : '可免费领取'
                       : info.promoLabel
                         ? info.promoLabel
                         : info.offer.offerKind === 'complete'
                           ? '集齐一套（个性化估算）'
                           : info.offer.offerKind === 'together'
                             ? '必须一并购买'
-                            : '固定价套装'}
+                            : info.offer.grants.length>1?'固定价套装':info.offer.requires.length?'需先拥有本体':'单品'}
                   {info.isEstimated ? ' · 以结算页为准' : ''}
                 </div>
                 {info.offer.purchaseNote && (

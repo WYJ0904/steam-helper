@@ -1,5 +1,16 @@
 import type { GameRecord } from '../types/catalog.js';
 
+/** Follow only explicit, known memberships, once even for nested or cyclic passes. */
+export function expandGrants(ids: Iterable<string>, includes: ReadonlyMap<string, string[]>): Set<string> {
+  const expanded = new Set(ids);
+  for (const id of expanded) {
+    for (const child of includes.get(id) ?? []) {
+      if (includes.has(child)) expanded.add(child);
+    }
+  }
+  return expanded;
+}
+
 export interface EffectiveOwnership {
   /** Exact IDs actively selected by the user (or applied from an edition preset) */
   directIds: string[];

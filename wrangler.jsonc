@@ -40,8 +40,13 @@
       ],
       "vars": {
         "SITE_ORIGIN": "https://example.invalid",
-        "LIVE_STORE_ENABLED": "false",
+        "LIVE_STORE_ENABLED": "true",
         "PREVIEW_MODE": "false"
+      },
+      "triggers": {
+        "crons": [
+          "0 */6 * * *"
+        ]
       }
     }
   }

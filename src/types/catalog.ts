@@ -3,6 +3,7 @@ export type EntitlementCategory =
   | 'story'
   | 'gameplay'
   | 'cosmetic'
+  | 'cosmetic_bundle'
   | 'audio_art'
   | 'consumable'
   | 'season_pass'
@@ -39,6 +40,15 @@ export type GoalId =
   | 'all_dlc'
   | 'custom';
 
+export interface SavedGameSelection {
+  ownedIds: string[];
+  goal: GoalId;
+  customTargetIds: string[];
+  presetEditionId?: string;
+  packSelections?:Record<string,string[]>;
+  updatedAt: string;
+}
+
 export interface RegionInfo {
   code: StoreRegion;
   label: string;
@@ -56,7 +66,41 @@ export interface EvidenceRef {
   note?: string;
 }
 
+export interface StoreEntry {
+  id: string;
+  name: string;
+  url: string;
+  priceMinor: number | null;
+  reason: string;
+  validUntil?: string;
+  originId?: number;
+  group: 'currency' | 'season' | 'subscription' | 'unverified';
+}
+export interface StoreScope {
+  /** Appdetails DLC identities, prior to auditable exclusions. */
+  listedIds: number[];
+  verifiedIds: number[];
+  linkedIds?: number[];
+  retryAt?: number;
+  modesSource?: string;
+  excluded: { appId: number; name: string; reason: string }[];
+  otherOffers: StoreEntry[];
+  launcherId?: number;
+  requiresLauncher?: boolean;
+  modes?: string[];
+  /** Only set on the selector itself. Never submit the selector to checkout. */
+  titles?: GameRecord[];
+}
 export interface Entitlement {
+  /** Only confirmed products participate in automatic goals. */
+  availability?: 'included' | 'direct' | 'unavailable' | 'upcoming' | 'timed';
+  availabilityReason?: string;
+  compatibleTitles?: number[];
+  isPlayableComponent?: boolean;
+  hasDistinctLicense?: boolean;
+  isPreorder?: boolean;
+  isBundleBonus?: boolean;
+  isUnlisted?: boolean;
   id: string; // e.g., "app/2050650"
   appId?: number;
   nameZh: string;
@@ -69,6 +113,8 @@ export interface Entitlement {
   parentAppId?: number;
   /** Verified entitlements automatically covered when this entitlement (e.g. a Season Pass) is owned */
   includes?: string[];
+  /** Sanitized explicit pass entries. Re-match after deferred DLC arrive. */
+  inclusionList?: { entries: { key: string; story: boolean }[]; resolved: string[]; count: number };
   /** True when official store description confirms this season pass/pack includes story campaigns/expansions */
   containsStory?: boolean;
   /** True when content scope could not be fully verified from public Steam APIs */
@@ -145,6 +191,8 @@ export interface Offer {
   grants: OfferMembership[];
   /** Prerequisite entitlement IDs required before purchase on Steam */
   requires: string[];
+  /** No new app license if this item is owned. Check again after each purchase. */
+  blockedBy?:string;
   /** Direct Steam store URL */
   storeUrl: string;
   /** If Steam page cannot directly add this exact sub/bundle, explain where to select it */
@@ -156,6 +204,7 @@ export interface Offer {
 }
 
 export interface GameRecord {
+  storeScope?: StoreScope;
   appId: number;
   slug: string;
   nameZh: string;
@@ -183,6 +232,8 @@ export interface GameRecord {
   dataTrust?: DataTrustLevel;
   /** Versions or DLCs whose contents/prices could not be completely verified */
   unknownContents?: string[];
+  /** Unresolved Store evidence, preserved when merging later DLC batches. */
+  evidenceGaps?: string[];
   /** Human-readable explanation when dataTrust is 'partial' or 'estimated' */
   incompleteReason?: string;
   /** True if Steam store page exposes a free demo / trial */
@@ -198,6 +249,8 @@ export interface GameRecord {
 }
 
 export interface ManualQuoteEntry {
+  /** Dynamic bundle prices apply only to this exact set of missing rights. */
+  missingIds?:string[];
   region: StoreRegion;
   currency: CurrencyCode;
   priceMinor: number; // integer minor units

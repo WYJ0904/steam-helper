@@ -141,6 +141,7 @@ interface CompiledOffer {
   offer: SolverOffer;
   itemMask: bigint;
   reqMask: bigint;
+  blockMask:bigint;
   itemCount: number;
   uniqueItems: string[];
   itemIndices: number[];
@@ -181,6 +182,7 @@ function compileOffer(
     itemMask |= 1n << BigInt(bitIdx);
   }
 
+  const blockMask=offer.blockedBy?1n<<BigInt(indexOf(offer.blockedBy)):0n;
   let reqMask = 0n;
   for (const req of offer.requires ?? []) {
     reqMask |= 1n << BigInt(indexOf(req));
@@ -242,7 +244,7 @@ function compileOffer(
           idx: 0,
           offer,
           itemMask,
-          reqMask,
+          reqMask,blockMask,
           itemCount: uniqueItems.length,
           uniqueItems,
           itemIndices,
@@ -284,7 +286,7 @@ function compileOffer(
       idx: 0,
       offer,
       itemMask,
-      reqMask,
+      reqMask,blockMask,
       itemCount: uniqueItems.length,
       uniqueItems,
       itemIndices,
@@ -306,7 +308,7 @@ function compileOffer(
     idx: 0,
     offer,
     itemMask,
-    reqMask,
+    reqMask,blockMask,
     itemCount: uniqueItems.length,
     uniqueItems,
     itemIndices,
@@ -324,6 +326,7 @@ function evaluateTransition(
   co: CompiledOffer,
   ownedMask: bigint,
 ): { nextMask: bigint; price: number; addedMask: bigint } | null {
+  if (co.blockMask & ownedMask) return null;
   if ((co.reqMask & ownedMask) !== co.reqMask) return null;
 
   const addedMask = co.itemMask & ~ownedMask;
@@ -400,6 +403,7 @@ function isTargetReachable(
     if ((reachable & targetMask) === targetMask) return true;
     changed = false;
     for (const co of compiled) {
+      if(co.blockMask & initialMask)continue;
       if ((co.reqMask & reachable) !== co.reqMask) continue;
       if (co.offer.kind === 'together' && (co.itemMask & initialMask) !== 0n) continue;
       const next = reachable | co.itemMask;
@@ -425,6 +429,7 @@ function pruneRedundantOffers(
   targetMask: bigint,
 ): CompiledOffer[] {
   const usable = offers.filter((co) => {
+    if(co.blockMask & ownedMask)return false;
     if ((co.itemMask & ~ownedMask) === 0n) return false;
     if (co.offer.kind === 'together' && (co.itemMask & ownedMask) !== 0n) return false;
     return true;
@@ -463,6 +468,7 @@ function pruneRedundantOffers(
     for (let j = 0; j < kept.length; j++) {
       if (i === j || dominated[j] || kept[j].offer.kind !== 'fixed') continue;
       if (kept[i].itemMask !== kept[j].itemMask) continue;
+      if (kept[i].blockMask !== kept[j].blockMask)continue;
       if ((kept[i].reqMask & kept[j].reqMask) !== kept[i].reqMask) continue;
       if (kept[i].price < kept[j].price) {
         dominated[j] = true;
@@ -507,6 +513,7 @@ function extractForcedUniqueOffers(
     const remTargetBits = bitIndices(remTarget);
     let nonFixedMask = 0n;
     for (const co of remaining) {
+      nonFixedMask |= co.blockMask;
       if (co.offer.kind !== 'fixed') nonFixedMask |= co.itemMask;
     }
 
@@ -784,7 +791,7 @@ function canonicalizePlanOrder(
     items.push(co);
   }
   const sorted = items.slice().sort((a, b) => (a.offer.id < b.offer.id ? -1 : a.offer.id > b.offer.id ? 1 : 0));
-  const hasOrderSensitive = sorted.some((co) => co.isComplete || co.offer.kind === 'together');
+  const hasOrderSensitive = sorted.some((co) => co.blockMask!==0n || co.isComplete || co.offer.kind === 'together');
 
   let candidate: string[] | null = null;
 
@@ -870,13 +877,16 @@ function buildDetailedResult(
   const duplicateSet = new Set<string>();
   const neededUniverse = targetMask | initialMask;
 
+  const stepPrices: number[] = [];
   for (const id of canonicalIds) {
     const co = byId.get(id);
-    if (!co) continue;
+    const step = co && evaluateTransition(co, state);
+    if (!co || !step) throw new Error("Invalid solver transition");
+    stepPrices.push(step.price);
     for (let i = 0; i < co.uniqueItems.length; i++) {
       const bit = 1n << BigInt(co.itemIndices[i]);
       if ((state & bit) !== 0n) {
-        duplicateSet.add(co.uniqueItems[i]);
+        if (!co.isComplete) duplicateSet.add(co.uniqueItems[i]);
       } else if ((neededUniverse & bit) === 0n) {
         extraSet.add(co.uniqueItems[i]);
       }
@@ -887,11 +897,222 @@ function buildDetailedResult(
   return {
     cost,
     ids: canonicalIds,
+    stepPrices,
     exhaustive,
     exploredNodes,
     extraItems: [...extraSet],
     duplicateItems: [...duplicateSet],
   };
+}
+
+// Exact checkout when sales depend only on the associated base licenses.
+// The generic search remains the fallback for other graphs. Price a singleton
+// just before the first set that would charge for it, or at the very end.
+// Buying it earlier cannot make a fixed bundle cheaper or enable a together offer.
+function solveCatalog(
+  base: bigint,
+  initial: bigint,
+  target: bigint,
+  offers: CompiledOffer[],
+): DetailedSolverResult | null | undefined {
+  if (offers.some((o) => o.blockMask && (!(o.blockMask & base) || !(o.itemMask & o.blockMask)))) return;
+  const possible = offers.reduce((m, o) => m | o.itemMask, initial);
+  offers = offers.filter((o) => (o.reqMask & ~possible) === 0n);
+  if (offers.some((o) => o.reqMask & ~(initial | base))) return;
+  const missingBases = base & ~initial;
+  if (popCount(base) > 1 || (missingBases && offers.some((o) => !(o.itemMask & base) && !o.reqMask))) {
+    if (missingBases & ~target) return;
+    // Acquiring all missing bases up front is valid only if a product that
+    // can change the price or eligibility of a base edition requires that
+    // same base. Otherwise use the general ordered solver.
+    let branches = 1;
+    for (let m = missingBases; m; m &= m - 1n) {
+      const bit = m & -m;
+      const sellers = offers.filter((o) => o.itemMask & bit);
+      if (sellers.some((o) => o.reqMask & missingBases || (o.itemMask & base) !== bit)) return;
+      const touched = sellers.reduce((mask, o) => mask | o.itemMask, 0n) & ~initial;
+      if (offers.some((o) => !(o.itemMask & bit) && !(o.reqMask & bit) && o.itemMask & touched)) return;
+      branches *= sellers.length;
+      if (branches > 1000) return;
+    }
+  }
+  // One exact personal quote applies only before any of the remaining
+  // licenses are acquired. That is a together constraint on the missing
+  // subset. Preserve original compiled offers for the final ordered replay.
+  const original = offers;
+  if (offers.some((o) => o.isComplete && !o.dynamicGroups)) {
+    const withoutQuotes: CompiledOffer[] = [];
+    for (const co of offers) {
+      if (!co.isComplete || co.dynamicGroups) {
+        withoutQuotes.push(co);
+        continue;
+      }
+      const rest = co.itemMask & ~initial;
+      const price = co.quoteMaskMap?.get(rest);
+      if (price === undefined || !price || co.quoteMaskMap?.size !== 1) return;
+      withoutQuotes.push({
+        ...co,
+        offer: { ...co.offer, kind: 'together' },
+        itemMask: rest,
+        price,
+        isComplete: false,
+      });
+    }
+    offers = withoutQuotes;
+  }
+  const singles = new Map<bigint, CompiledOffer>();
+  const multi: CompiledOffer[] = [];
+  for (const o of offers) {
+    if (o.offer.kind === 'fixed' && o.itemCount === 1) {
+      const prev = singles.get(o.itemMask);
+      if (!prev || o.price < prev.price || (o.price === prev.price && o.offer.id < prev.offer.id))
+        singles.set(o.itemMask, o);
+    } else multi.push(o);
+    if (o.dynamicGroups) {
+      let seen = 0n;
+      for (const g of o.dynamicGroups) {
+        if (g.mask & seen) return;
+        seen |= g.mask;
+      }
+      if (seen !== o.itemMask) return;
+    }
+  }
+  if (multi.length > 25) return;
+  type Plan = { cost: number; ids: string[]; extra: number };
+  const empty: Plan = { cost: 0, ids: [], extra: 0 };
+  const choose = (a: Plan | null, b: Plan | null): Plan | null => {
+    if (!b) return a;
+    if (!a) return b;
+    if (a.cost !== b.cost) return a.cost < b.cost ? a : b;
+    if (a.ids.length !== b.ids.length) return a.ids.length < b.ids.length ? a : b;
+    if (a.extra !== b.extra) return a.extra < b.extra ? a : b;
+    return compareIdArraysLex(a.ids, b.ids) <= 0 ? a : b;
+  };
+  const join = (a: Plan, b: Plan | null): Plan | null =>
+    b ? { cost: a.cost + b.cost, ids: [...a.ids, ...b.ids], extra: a.extra + b.extra } : null;
+  const solo = (bits: bigint): Plan | null => {
+    const ids: string[] = [];
+    let cost = 0;
+    for (let m = bits; m; m &= m - 1n) {
+      const o = singles.get(m & -m);
+      if (!o) return null;
+      ids.push(o.offer.id);
+      cost += o.price;
+    }
+    return { ids, cost, extra: 0 };
+  };
+  const take = (co: CompiledOffer, state: bigint): Plan | null => {
+    const tr = evaluateTransition(co, state);
+    if (!tr) return null;
+    const extra = popCount(tr.addedMask & ~target);
+    if (!co.dynamicGroups || (state & base) !== base) return { ids: [co.offer.id], cost: tr.price, extra };
+    // Disjoint package groups. A group is discounted away only after every
+    // missing license in it is acquired. Don't manufacture an invalid free tail.
+    let cost = tr.price;
+    let remaining = tr.addedMask;
+    let paid = tr.price;
+    const prep: { mask: bigint; alone: Plan; saving: number }[] = [];
+    for (const g of co.dynamicGroups) {
+      const missing = g.mask & ~state;
+      if (!missing || !g.price) continue;
+      const alone = solo(missing);
+      if (!alone || alone.cost >= g.price) continue;
+      const saving = g.price - alone.cost;
+      prep.push({ mask: missing, alone, saving });
+      remaining &= ~missing;
+      paid -= g.price;
+      cost -= saving;
+    }
+    if (!remaining) return null; // all targets in this set are cheaper as singles
+    if (!paid && remaining & ~co.freeItemMask) {
+      if (!prep.length) return null;
+      prep.sort((a, b) => a.saving - b.saving);
+      cost += prep.shift()!.saving;
+    }
+    return { cost, ids: [...prep.flatMap((p) => p.alone.ids), co.offer.id], extra };
+  };
+
+  // Together must precede every overlapping product. Fixed packs can then
+  // precede every additive set. For shared package groups, buy the cheaper
+  // bundle line first. This ordering is valid only for positive prices and
+  // identical overlapping masks. Otherwise enumerate all residual orders.
+  const sets = multi.filter((o) => o.isComplete);
+  const predecessors = new Map(sets.map((o) => [o, new Set<CompiledOffer>()]));
+  let ordered = sets.every((o) => o.dynamicGroups!.every((g) => g.price > 0));
+  for (let i = 0; i < sets.length && ordered; i++)
+    for (const b of sets.slice(i + 1)) {
+      const a = sets[i];
+      for (const ga of a.dynamicGroups!)
+        for (const gb of b.dynamicGroups!) {
+          if (!(ga.mask & gb.mask)) continue;
+          if (ga.mask !== gb.mask) ordered = false;
+          else if (ga.price < gb.price) predecessors.get(b)!.add(a);
+          else if (gb.price < ga.price) predecessors.get(a)!.add(b);
+        }
+    }
+  const order = [
+    ...multi.filter((o) => o.offer.kind === 'together'),
+    ...multi.filter((o) => o.offer.kind === 'fixed'),
+  ];
+  while (ordered && predecessors.size) {
+    const ready = [...predecessors]
+      .filter(([, needs]) => !needs.size)
+      .sort(([a], [b]) => b.itemCount - a.itemCount)[0]?.[0];
+    if (!ready) {
+      ordered = false;
+      break;
+    }
+    order.push(ready);
+    predecessors.delete(ready);
+    for (const p of predecessors.values()) p.delete(ready);
+  }
+  if (!ordered && multi.length > 14) return;
+  const suffix = Array<bigint>(order.length + 1).fill(0n);
+  for (let i = order.length - 1; i >= 0; i--) suffix[i] = suffix[i + 1] | order[i].itemMask;
+  const memo = new Map<bigint, Plan | null>();
+  let limited = false;
+  const visit = (state: bigint, i: number): Plan | null => {
+    if ((state & target) === target) return empty;
+    if (memo.size >= 60000) {
+      limited = true;
+      return solo(target & ~state);
+    }
+    // Pay isolated singletons only once. Forget them when memoizing so two
+    // independent collections don't multiply the size of the search.
+    const isolated = ordered ? target & ~state & ~suffix[i] : 0n;
+    const fixed = isolated ? solo(isolated) : empty;
+    if (!fixed) return null;
+    state |= isolated;
+    const key = ordered ? ((state & suffix[i]) << 6n) | BigInt(i) : state;
+    if (memo.has(key)) return join(fixed, memo.get(key)!);
+    let best = ordered ? (i === order.length ? empty : visit(state, i + 1)) : solo(target & ~state);
+    const options = ordered ? (i === order.length ? [] : [order[i]]) : multi;
+    for (const co of options) {
+      const step = take(co, state);
+      if (!step || (best && step.cost > best.cost)) continue;
+      const rest = visit(state | co.itemMask, ordered ? i + 1 : 0);
+      best = choose(best, join(step, rest));
+    }
+    memo.set(key, best);
+    return join(fixed, best);
+  };
+  const unlock = (state: bigint): Plan | null => {
+    const missing = base & ~state;
+    if (!missing) return visit(state, 0);
+    const next = missing & -missing;
+    let best: Plan | null = null;
+    for (const o of offers) {
+      if (!(o.itemMask & next)) continue;
+      const first = take(o, state);
+      if (first) best = choose(best, join(first, unlock(state | o.itemMask)));
+    }
+    return best;
+  };
+  const best = unlock(initial);
+  if (!best) return limited ? undefined : null;
+  if (!Number.isSafeInteger(best.cost) || !verifyFeasiblePlan(best.ids, best.cost, initial, target, original))
+    return;
+  return buildDetailedResult(best.cost, best.ids, initial, target, original, !limited, memo.size);
 }
 
 /**
@@ -914,6 +1135,12 @@ export function solveDetailed(input: SolverInput): DetailedSolverResult | null {
     return next;
   };
 
+  // Give the same licenses the same bit order even when batches or selections arrive in another order.
+  const catalogBases = input.catalogBases ?? (input.catalogBase ? [input.catalogBase] : []);
+  if (catalogBases.length) {
+    const rights = new Set([...input.target, ...input.owned, ...input.offers.flatMap((o) => o.items)]);
+    for (const id of [...rights].sort()) indexOf(id);
+  }
   let initialMask = 0n;
   for (const id of new Set(input.owned)) {
     initialMask |= 1n << BigInt(indexOf(id));
@@ -928,6 +1155,7 @@ export function solveDetailed(input: SolverInput): DetailedSolverResult | null {
     return {
       cost: 0,
       ids: [],
+      stepPrices: [],
       exhaustive: true,
       exploredNodes: 0,
       extraItems: [],
@@ -942,6 +1170,16 @@ export function solveDetailed(input: SolverInput): DetailedSolverResult | null {
   }
   if (allCompiled.length === 0) return null;
 
+  if (catalogBases.length && input.maxNodes === undefined) {
+    const baseMask = catalogBases.reduce((mask, key) => mask | (1n << BigInt(indexOf(key))), 0n);
+    const result = solveCatalog(
+      baseMask,
+      initialMask,
+      targetMask,
+      allCompiled.slice().sort((a, b) => (a.offer.id < b.offer.id ? -1 : a.offer.id > b.offer.id ? 1 : 0)),
+    );
+    if (result !== undefined) return result;
+  }
   // Stage 1: Exact reachability fail-fast
   if (!isTargetReachable(allCompiled, initialMask, targetMask)) {
     return null;
@@ -983,8 +1221,17 @@ export function solveDetailed(input: SolverInput): DetailedSolverResult | null {
         return buildDetailedResult(forcedCost, forcedIds, initialMask, targetMask, allCompiled, true, 0);
       }
       if (!isTargetReachable(activeOffers, startMask, activeTarget)) {
-        return bestFallback && verifyFeasiblePlan(bestFallback.ids, bestFallback.cost, initialMask, targetMask, allCompiled)
-          ? buildDetailedResult(bestFallback.cost, bestFallback.ids, initialMask, targetMask, allCompiled, false, 0)
+        return bestFallback &&
+          verifyFeasiblePlan(bestFallback.ids, bestFallback.cost, initialMask, targetMask, allCompiled)
+          ? buildDetailedResult(
+              bestFallback.cost,
+              bestFallback.ids,
+              initialMask,
+              targetMask,
+              allCompiled,
+              false,
+              0,
+            )
           : null;
       }
     }
@@ -1098,11 +1345,7 @@ export function solveDetailed(input: SolverInput): DetailedSolverResult | null {
       if (nextF > upperBound) continue;
 
       // Enforce hard memory caps BEFORE allocating queue/state/path entries
-      if (
-        pathNodes.length >= maxPathNodes ||
-        heap.size >= maxQueue ||
-        (!prev && bestByState.size >= maxStates)
-      ) {
+      if (pathNodes.length >= maxPathNodes || heap.size >= maxQueue || (!prev && bestByState.size >= maxStates)) {
         return returnNonExhaustive();
       }
 

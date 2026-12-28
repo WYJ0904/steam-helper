@@ -18,7 +18,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const PW_MODULE =
   process.env.PW_MODULE ||
-  './node_modules/playwright-core/index.mjs';
+  'playwright-core';
 const EXEC_PATH =
   process.env.PW_EXECUTABLE_PATH ||
   process.env.CHROME_EXE;

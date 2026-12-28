@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { GameRecord, StoreRegion } from '../types/catalog';
-import { getCategoryLabel, REGION_CONFIG } from '../solver/recommend';
+import { buildCompleteQuotes, currentQuote, getCategoryLabel, REGION_CONFIG } from '../solver/recommend';
 import { getShortParentLabel, resolveEffectiveOwned } from '../solver/ownership';
 import { formatMoney } from '../lib/format';
 import { getEditionTierLabel } from '../lib/steamParser';
@@ -21,6 +21,8 @@ export function ComparisonTable({ game, region, directOwnedIds }: ComparisonTabl
   // Put edition presets FIRST (e.g. RE4 defaults to Standard vs Gold Edition!)
   const columns = useMemo(() => {
     const presets = game.offers.filter((o) => o.isEditionPreset);
+    // Large catalogs already distinguish editions and passes from standalone DLC.
+    if (game.storeScope) return presets;
     const others = game.offers.filter(
       (o) =>
         !o.isEditionPreset &&
@@ -37,21 +39,59 @@ export function ComparisonTable({ game, region, directOwnedIds }: ComparisonTabl
   const [mobileLeftId, setMobileLeftId] = useState<string>(columns[0]?.id ?? '');
   const [mobileRightId, setMobileRightId] = useState<string>(columns[1]?.id ?? columns[0]?.id ?? '');
 
+  const membership = useMemo(
+    () =>
+      new Map(
+        columns.map((o) => [
+          o.id,
+          new Set(
+            resolveEffectiveOwned(
+              game,
+              o.grants.map((g) => g.entitlementId),
+            ).effectiveIds,
+          ),
+        ]),
+      ),
+    [columns, game],
+  );
+
   const rows = useMemo(() => {
-    const ents = game.entitlements.filter((e) => !e.isCrossGame);
+    const ents = game.entitlements.filter((e) => !e.isCrossGame && !e.isPlayableComponent && !e.isUnlisted);
     return ents
       .map((ent) => {
-        const flags = columns.map((col) => col.grants.some((g) => g.entitlementId === ent.id));
+        const flags = columns.map((col) => membership.get(col.id)?.has(ent.id) ?? false);
         const hasDiff = new Set(flags).size > 1;
         return { ent, flags, hasDiff };
       })
       .filter((r) => !onlyDiff || r.hasDiff);
-  }, [game, columns, onlyDiff]);
+  }, [game, columns, onlyDiff, membership]);
 
   const colPrice = (offerId: string): string => {
     const o = columns.find((c) => c.id === offerId);
     const snap = o?.prices[region];
-    if (!snap || snap.priceMinor === null) return '价格未知';
+    if (!o) return '价格未知';
+    const grants = [...(membership.get(o.id) ?? [])];
+    if (grants.length && grants.every((g) => effectiveSet.has(g))) {
+      return o.offerKind === 'complete' || !currentQuote(snap, region, Date.now())
+        ? '已拥有'
+        : '已拥有 · 标价 ' + formatMoney(snap.priceMinor, currency);
+    }
+    if (o.blockedBy && effectiveSet.has(o.blockedBy)) return '整版重购资格待确认';
+    if (o.offerKind === 'together' && grants.some((g) => effectiveSet.has(g))) return '已拥有部分，不可购买';
+    if (!currentQuote(snap, region, Date.now())) return '价格未知';
+    if (o.offerKind === 'complete') {
+      const quote = buildCompleteQuotes(o, snap, effectiveSet, {
+        groupsOnly: true,
+        isEntitlementFree: (id) => game.entitlements.some((e) => e.id === id && e.isFree),
+      });
+      return quote.exactCurrentPrice === null
+        ? '待结算确认'
+        : '约 ' + formatMoney(quote.exactCurrentPrice, currency);
+    }
+    if (snap.priceMinor === 0 && !grants.every((id) => game.entitlements.some((e) => e.id === id && e.isFree)))
+      return '价格未知';
+    if (o.requires.some((id) => !effectiveSet.has(id)))
+      return formatMoney(snap.priceMinor, currency) + ' · 需先满足购买条件';
     return formatMoney(snap.priceMinor, currency);
   };
 
@@ -70,7 +110,11 @@ export function ComparisonTable({ game, region, directOwnedIds }: ComparisonTabl
   }
 
   const leftCol = columns.find((c) => c.id === mobileLeftId) ?? columns[0];
-  const rightCol = columns.find((c) => c.id === mobileRightId) ?? columns[1];
+  const rightCol = columns.find((c) => c.id === mobileRightId && c.id !== leftCol.id)
+    ?? (columns[0].id === leftCol.id ? columns[1] : columns[0]);
+  const mobileRows = onlyDiff
+    ? rows.filter(({ ent }) => membership.get(leftCol.id)?.has(ent.id) !== membership.get(rightCol.id)?.has(ent.id))
+    : rows;
 
   return (
     <section aria-labelledby="compare-heading">
@@ -102,7 +146,7 @@ export function ComparisonTable({ game, region, directOwnedIds }: ComparisonTabl
               <th scope="col" style={{ minWidth: '220px' }}>内容 / 分类</th>
               <th scope="col" style={{ minWidth: '96px' }}>已拥有</th>
               {columns.map((col) => {
-                const tierLbl = getEditionTierLabel(col.editionTier);
+                const tierLbl = game.storeScope?(col.requires.length?'需本体':col.editionTier==='base'?'本体':'含本体'):getEditionTierLabel(col.editionTier);
                 return (
                   <th key={col.id} scope="col" style={{ minWidth: '148px' }}>
                     <div>
@@ -165,11 +209,14 @@ export function ComparisonTable({ game, region, directOwnedIds }: ComparisonTabl
               onChange={(e) => setMobileLeftId(e.target.value)}
             >
               {columns.map((c) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={c.id} disabled={c.id === rightCol.id}>
                   {c.nameZh}（{colPrice(c.id)}）
                 </option>
               ))}
             </select>
+            <span className="caption-md" style={{ display: 'block', overflowWrap: 'anywhere' }}>
+              {leftCol.nameZh} · {colPrice(leftCol.id)}
+            </span>
           </label>
           <label>
             <span className="caption-sm" style={{ display: 'block', marginBottom: '4px', color: 'var(--color-mute-light)' }}>方案 B</span>
@@ -180,18 +227,26 @@ export function ComparisonTable({ game, region, directOwnedIds }: ComparisonTabl
               onChange={(e) => setMobileRightId(e.target.value)}
             >
               {columns.map((c) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={c.id} disabled={c.id === leftCol.id}>
                   {c.nameZh}（{colPrice(c.id)}）
                 </option>
               ))}
             </select>
+            <span className="caption-md" style={{ display: 'block', overflowWrap: 'anywhere' }}>
+              {rightCol.nameZh} · {colPrice(rightCol.id)}
+            </span>
           </label>
         </div>
 
         <div style={{ borderTop: '1px solid var(--color-ash-light)' }}>
-          {rows.map(({ ent }) => {
-            const hasL = leftCol.grants.some((g) => g.entitlementId === ent.id);
-            const hasR = rightCol.grants.some((g) => g.entitlementId === ent.id);
+          {onlyDiff && mobileRows.length === 0 && (
+            <p className="caption-md body-mute-light" role="status">
+              当前两项已核实的内容没有差异，可关闭「只看不同」查看全部。
+            </p>
+          )}
+          {mobileRows.map(({ ent }) => {
+            const hasL = membership.get(leftCol.id)?.has(ent.id);
+            const hasR = membership.get(rightCol.id)?.has(ent.id);
             const ownedLabel = getOwnedLabel(ent.id);
             return (
               <div key={ent.id} className="compare-mobile-row">

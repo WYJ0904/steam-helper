@@ -4,6 +4,7 @@
 // - Bounded DLC fan-out (max 6 per single game request)
 // - Negative short-TTL caching & circuit breaker
 // - Honest classification (game | dlc | not_game | age_gated | not_found | upstream_error)
+import { extractExpansionEditions, extractPassEditions } from './steamParser.js';
 import { resolveInput } from './steamIndex.js';
 import type { CurrencyCode, StoreRegion } from '../types/catalog.js';
 import { MULTI_REGION_META } from './regions.js';
@@ -57,6 +58,8 @@ export interface OnDemandGamePayload {
     discountPercent: number;
     scope: 'app_reference_only';
   } | null;
+  passEditions?: string[];
+  hasNamedExpansions?: boolean;
   dlcTotalCount?: number;
   dlcItems?: OnDemandDlcSummary[];
   packages?: number[];
@@ -134,9 +137,10 @@ export function createSteamLookup(options: LookupOptions = {}) {
       : 'https://store.steampowered.com';
 
   const hot = new Map<string, OnDemandGamePayload>();
-  const pending = new Map<string, Promise<OnDemandGamePayload>>();
+  const pending = new Map<string, {started: number; result: Promise<OnDemandGamePayload>}>();
   let consecutiveFailures = 0;
   let circuitOpenUntil = 0;
+  let retryUntil = 0;
 
   function cachePut(key: string, value: OnDemandGamePayload): void {
     if (hot.size >= maxEntries) {
@@ -147,13 +151,7 @@ export function createSteamLookup(options: LookupOptions = {}) {
   }
 
   async function fetchWithTimeout(url: URL, ms: number): Promise<Response> {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ms);
-    try {
-      return await fetcher(url, { redirect: 'manual', signal: ctrl.signal });
-    } finally {
-      clearTimeout(timer);
-    }
+    return fetcher(url, {redirect:'manual',signal:AbortSignal.timeout(ms)});
   }
 
   async function fetchAppDetailsRaw(appid: number, region: StoreRegion, lang: string) {
@@ -177,6 +175,10 @@ export function createSteamLookup(options: LookupOptions = {}) {
     const currency = REGION_CURRENCY[region];
     const storeUrl = `https://store.steampowered.com/app/${appid}/?l=${lang}`;
 
+    if (observedAt < retryUntil) {
+      return {status:'rate_limited',appid,region,currency,lang,observedAt,expiresAt:retryUntil,storeUrl,
+        message:'Steam 暂时限制请求，请稍后重试。',canClaimLowest:false,source:'on_demand_store'};
+    }
     if (observedAt < circuitOpenUntil) {
       return {
         status: 'upstream_error',
@@ -202,6 +204,9 @@ export function createSteamLookup(options: LookupOptions = {}) {
     } catch (err) {
       const e = err as { status?: number; message?: string };
       if (e.status === 429) {
+        const retry = (err as {retryAfter?:string}).retryAfter ?? '';
+        const delay = /^\d+$/.test(retry) ? Number(retry)*1000 : Date.parse(retry)-now();
+        retryUntil = now()+Math.max(1000,Number.isFinite(delay)?delay:negativeTtlMs);
         consecutiveFailures++;
         if (consecutiveFailures >= 5) circuitOpenUntil = observedAt + 30000;
         return {
@@ -211,7 +216,7 @@ export function createSteamLookup(options: LookupOptions = {}) {
           currency,
           lang,
           observedAt,
-          expiresAt: observedAt + negativeTtlMs,
+          expiresAt: retryUntil,
           storeUrl,
           message: '请求过于频繁，已被 Steam 限流，请稍后再试。',
           canClaimLowest: false,
@@ -424,6 +429,8 @@ export function createSteamLookup(options: LookupOptions = {}) {
       publishers: Array.isArray(d.publishers) ? (d.publishers as string[]).slice(0, 3) : undefined,
       isFree,
       samplePrice,
+      passEditions:extractPassEditions(d.detailed_description),
+      hasNamedExpansions:extractExpansionEditions(d.detailed_description).length>0,
       dlcTotalCount: dlcIds.length,
       dlcItems,
       packages,
@@ -467,19 +474,21 @@ export function createSteamLookup(options: LookupOptions = {}) {
       return { ...structuredClone(cached), cache: 'hit', cacheLayer: 'memory' };
     }
 
-    if (!pending.has(key)) {
-      pending.set(
-        key,
-        loadGame(target.id, region, lang)
-          .then((result) => {
-            cachePut(key, result);
-            return result;
-          })
-          .finally(() => pending.delete(key)),
-      );
+    let active = pending.get(key);
+    if (!active || now() - active.started >= timeoutMs * 2 + 1000) {
+      const result = loadGame(target.id, region, lang);
+      active = {started:now(),result};
+      pending.set(key,active);
     }
-
-    return structuredClone(await pending.get(key)!);
+    try {
+      const result=await active.result;
+      if (pending.get(key) === active && ['ok','dlc','not_game','not_found'].includes(result.status)) {
+        cachePut(key,result);
+      }
+      return structuredClone(result);
+    } finally {
+      if (pending.get(key) === active) pending.delete(key);
+    }
   }
 
   async function lookupPackage(id: number, region: StoreRegion): Promise<OnDemandPackagePayload> {
@@ -514,7 +523,7 @@ export function createSteamLookup(options: LookupOptions = {}) {
       }
       const d = rec.data;
       const p = d.price as { currency?: string; final?: number; initial?: number; discount_percent?: number } | undefined;
-      const validPrice = p && p.currency === currency && typeof p.final === 'number' && Number.isSafeInteger(p.final) && p.final >= 0;
+      const validPrice = p && p.currency === currency && typeof p.final === 'number' && Number.isSafeInteger(p.final) && p.final > 0;
       const apps = Array.isArray(d.apps)
         ? (d.apps as Array<{ id?: number | string; name?: string }>)
             .map((a) => {

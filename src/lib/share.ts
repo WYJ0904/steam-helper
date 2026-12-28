@@ -20,20 +20,25 @@ export function buildShareUrl(
   appId: number,
   region: StoreRegion,
   goal: GoalId,
-  options?: { includeOwned?: boolean; ownedIds?: string[]; customTargetIds?: string[] },
+  options?: { launcherId?: number; includeOwned?: boolean; ownedIds?: string[]; customTargetIds?: string[] },
 ): string {
   const url = new URL(`/game/${appId}/`, origin);
+  if (options?.launcherId) url.searchParams.set('launcher', String(options.launcherId));
   url.searchParams.set('region', region);
   url.searchParams.set('goal', goal);
 
   if (goal === 'custom' && options?.customTargetIds?.length) {
-    url.searchParams.set('target', options.customTargetIds.slice(0, 40).join(','));
+    url.searchParams.set('target', options.customTargetIds.slice(0, 200).join(','));
   }
 
   if (options?.includeOwned && options.ownedIds && options.ownedIds.length > 0) {
-    url.searchParams.set('owned', options.ownedIds.slice(0, 40).join(','));
+    url.searchParams.set('owned', options.ownedIds.slice(0, 200).join(','));
   }
   return url.toString();
+}
+
+function validRight(id: string) {
+  return /^(?:[a-z_]+\/[0-9a-z_-]{1,64}|scope\/[1-9]\d{0,9}\/edition\/[1-9]\d{0,9})$/i.test(id);
 }
 
 export function parseShareParams(search: string): Partial<SharePayload> {
@@ -55,8 +60,8 @@ export function parseShareParams(search: string): Partial<SharePayload> {
     out.owned = ownedRaw
       .split(',')
       .map((s) => s.trim())
-      .filter((s) => /^[a-z_]+\/[0-9a-z_-]+$/i.test(s))
-      .slice(0, 40);
+      .filter(validRight)
+      .slice(0, 200);
   }
 
   const targetRaw = params.get('target');
@@ -64,8 +69,8 @@ export function parseShareParams(search: string): Partial<SharePayload> {
     out.target = targetRaw
       .split(',')
       .map((s) => s.trim())
-      .filter((s) => /^[a-z_]+\/[0-9a-z_-]+$/i.test(s))
-      .slice(0, 40);
+      .filter(validRight)
+      .slice(0, 200);
   }
 
   return out;

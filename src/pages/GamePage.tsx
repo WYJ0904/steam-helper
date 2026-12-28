@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { GameRecord, GoalId, ManualQuotesMap, StoreRegion } from '../types/catalog';
 import {
   buildRecommendation,
@@ -19,6 +19,8 @@ import {
   type ImportedLibraryState,
 } from '../lib/steamInventory';
 import type { SavedGameSelection } from '../lib/storage';
+import { LargeCatalog } from '../components/LargeCatalog';
+import { changeOwned, selectProduct, sharedLicenses, selectedEdition } from '../solver/catalogSelection';
 import { PlanCard } from '../components/PlanCard';
 import { ComparisonTable } from '../components/ComparisonTable';
 import { PriceHistorySection } from '../components/PriceHistorySection';
@@ -35,6 +37,9 @@ export interface DlcBatchStatus {
 }
 
 interface GamePageProps {
+  savedGames?:Record<string,SavedGameSelection>;
+  priceRefreshFailed?:boolean;
+  onRefresh?:()=>void;
   game: GameRecord;
   region: StoreRegion;
   selection: SavedGameSelection;
@@ -46,7 +51,7 @@ interface GamePageProps {
   onSaveTrial?: () => void;
   onExitTrial?: () => void;
   onToggleFavorite: () => void;
-  onSaveManualQuote: (offerId: string, priceMinor: number | null) => void;
+  onSaveManualQuote: (offerId: string, priceMinor: number | null,missingIds?:string[]) => void;
   onNotify: (msg: string) => void;
   onNavigate: (path: string) => void;
   dlcBatchStatus?: DlcBatchStatus;
@@ -58,12 +63,15 @@ interface GamePageProps {
 const GOAL_META: { id: GoalId; label: string; desc: string }[] = [
   { id: 'story', label: '完整剧情', desc: '仅含本体与剧情扩展，不强推服装、原声或消耗券。' },
   { id: 'playable', label: '全部可玩内容', desc: '含本体、剧情、玩法/武器/地图及季票内容；不含纯外观、原声和消耗券。' },
-  { id: 'all_dlc', label: '全部已收录', desc: '补齐当前目录内全部可售内容（含外观、原声与示例消耗品）。' },
+  { id: 'all_dlc', label: '全部可购内容', desc: '包含可核实的可购内容及外观、原声等附加项目。订阅和限时赛季单列。' },
   { id: 'custom', label: '自选内容', desc: '按下方勾选的条目精确计算补齐方案。' },
 ];
 
 export function GamePage({
   game,
+  priceRefreshFailed,
+  savedGames,
+  onRefresh,
   region,
   selection,
   isTrialMode = false,
@@ -86,17 +94,20 @@ export function GamePage({
   const [manualOfferId, setManualOfferId] = useState<string | null>(null);
 
   const regionMeta = REGION_CONFIG[region];
-  const ownership = useMemo(
-    () => resolveEffectiveOwned(game, selection.ownedIds),
-    [game, selection.ownedIds],
+  const scope = game.storeScope;
+  const shared = useMemo(() => sharedLicenses(game, savedGames ?? {}), [game, savedGames]);
+  const directIds = useMemo(
+    () => [...new Set([...selection.ownedIds, ...shared.keys()])],
+    [selection.ownedIds, shared],
   );
+  const ownership = useMemo(() => resolveEffectiveOwned(game, directIds), [game, directIds]);
   const directOwnedSet = useMemo(() => new Set(ownership.directIds), [ownership.directIds]);
   const editionPresets = useMemo(
     () => game.offers.filter((o) => o.isEditionPreset && o.editionTier !== 'demo'),
     [game],
   );
   const selectableEntitlements = useMemo(
-    () => game.entitlements.filter((e) => !e.isCrossGame),
+    () => game.entitlements.filter((e) => !e.isCrossGame&&!e.isUnlisted&&!e.isPlayableComponent&&!['timed','upcoming','unavailable'].includes(e.availability??'')),
     [game],
   );
   const crossGameEntitlements = useMemo(
@@ -110,16 +121,31 @@ export function GamePage({
   );
 
   const dlcConfirmSummary = useMemo(
-    () => summarizeDlcConfirmation(game, importedLibrary, selection.ownedIds),
-    [game, importedLibrary, selection.ownedIds],
+    () => summarizeDlcConfirmation(game, importedLibrary, ownership.effectiveIds),
+    [game, importedLibrary, ownership.effectiveIds],
   );
 
+  const [clockTick, setClockTick] = useState(0);
+  useEffect(() => {
+    const now = Date.now();
+    const expiries = game.offers
+      .flatMap((o) => [o.prices[region]?.validUntil, o.prices[region]?.promoEndsAt])
+      .concat(game.storeScope?.otherOffers.map(o=>o.validUntil)??[])
+      .map((date) => Date.parse(date ?? ''))
+      .filter((date) => date > now);
+    if (!expiries.length) return;
+    const timer = window.setTimeout(
+      () => setClockTick((t) => t + 1),
+      Math.min(2_000_000_000, Math.min(...expiries) - now + 1),
+    );
+    return () => window.clearTimeout(timer);
+  }, [game, region, clockTick]);
   const report = useMemo(
     () =>
-      buildRecommendation(game, region, selection.ownedIds, targetIds, manualQuotes, Date.now(), {
+      buildRecommendation(game, region, directIds, targetIds, manualQuotes, Date.now(), {
         unknownOwnedIds: dlcConfirmSummary.unknownIds,
       }),
-    [game, region, selection.ownedIds, targetIds, manualQuotes, dlcConfirmSummary.unknownIds],
+    [game, region, directIds, targetIds, manualQuotes, dlcConfirmSummary.unknownIds, clockTick],
   );
 
   const entById = useMemo(
@@ -128,6 +154,22 @@ export function GamePage({
   );
 
   const baseShortPresetLabel = (offerName: string, tier?: string): string => {
+    if (scope) {
+      if (tier === 'base')
+        return game.entitlements.find((e) => e.id === game.baseEntitlementId)?.isFree ? '已领取本体' : '有标准版';
+      if (tier === 'upgrade') return /金库版/.test(offerName) ? '金库版升级' : '豪华版升级';
+      if (/金库版|vault edition/i.test(offerName)) return '有金库版';
+      if (
+        tier === 'expansion' ||
+        /starter|season|premium edition|essentials edition|anniversary|collection|player.s choice/i.test(offerName)
+      ) {
+        const short = offerName
+          .replace(game.nameZh, '')
+          .replace(/^[\s:–-]+/, '')
+          .replace(/Year (\d+) Pass/i, '第 $1 年季票');
+        return (tier === 'expansion' ? '' : '有 ') + (short || offerName);
+      }
+    }
     if (tier === 'partial') {
       return `有 ${offerName.replace(/（.*）/, '').replace(game.nameZh, '').trim() || '部分章节'}（部分章节）`;
     }
@@ -154,7 +196,7 @@ export function GamePage({
     const out = new Map<string, string>();
     for (const r of raw) {
       if ((counts.get(r.base) ?? 0) > 1) {
-        out.set(r.id, `${r.base}（${r.id}）`);
+        out.set(r.id, scope?'有 '+r.nameZh:r.base+'（'+r.id+'）');
       } else {
         out.set(r.id, r.base);
       }
@@ -167,6 +209,11 @@ export function GamePage({
     presetLabelMap.get(offerId) ?? baseShortPresetLabel(offerName, tier);
 
   const applyPreset = (offerId: string | null) => {
+    if (scope) {
+      const product = offerId ? game.offers.find((x) => x.id === offerId) : null;
+      if (product !== undefined) onUpdateSelection(selectProduct(game, selection, product));
+      return;
+    }
     if (!offerId) {
       onUpdateSelection({
         ...selection,
@@ -191,6 +238,7 @@ export function GamePage({
   };
 
   const toggleOwned = (entId: string) => {
+    if(scope){onUpdateSelection(changeOwned(selection,entId));return;}
     const next = new Set(selection.ownedIds);
     if (next.has(entId)) next.delete(entId);
     else next.add(entId);
@@ -230,8 +278,9 @@ export function GamePage({
   const handleCopyShare = async () => {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://steam.thewyj.uk';
     const url = buildShareUrl(origin, game.appId, region, selection.goal, {
+      launcherId:game.storeScope?.launcherId,
       includeOwned: includeOwnedInShare,
-      ownedIds: selection.ownedIds,
+      ownedIds: directIds,
       customTargetIds: selection.customTargetIds,
     });
     try {
@@ -247,10 +296,10 @@ export function GamePage({
   };
 
   const isPartialTrust =
-    game.dataTrust === 'partial' || Boolean(game.unknownContents && game.unknownContents.length > 0);
+    priceRefreshFailed || game.dataTrust === 'partial' || Boolean(game.unknownContents && game.unknownContents.length > 0);
   const currentGoalMeta = GOAL_META.find((g) => g.id === selection.goal) ?? GOAL_META[0];
   const primary = report.primary;
-  const primaryAlt = report.alternatives[0];
+  const primaryAlt = report.alternatives.filter(p=>p.exhaustive).sort((a,b)=>a.totalMinor-b.totalMinor)[0];
   const isIncompleteView = isPartialTrust || report.hasIncompleteCoverage;
   const multiRegionMeta = MULTI_REGION_META[region];
   const refCny =
@@ -269,6 +318,54 @@ export function GamePage({
     ? game.offers.find((o) => o.id === manualOfferId) ?? null
     : null;
 
+  const boundMissing =
+    manualOffer?.offerKind === 'complete'
+      ? resolveEffectiveOwned(
+          game,
+          manualOffer.grants.map((g) => g.entitlementId),
+        )
+          .effectiveIds.filter((k) => !ownership.effectiveIds.includes(k))
+          .sort()
+      : undefined;
+  const previousQuote = manualOffer ? manualQuotes[region + ':' + manualOffer.id] : undefined;
+  const quoteMatches =
+    !boundMissing ||
+    (!!previousQuote?.missingIds &&
+      Array.isArray(previousQuote.missingIds) &&
+      previousQuote.missingIds.length === boundMissing.length &&
+      boundMissing.every((k) => previousQuote.missingIds?.includes(k)));
+  const hasBase = ownership.effectiveIds.includes(game.baseEntitlementId);
+  const ownedDlc = selectableEntitlements.filter(
+    (d) => d.id !== game.baseEntitlementId && !d.includedInBase && ownership.effectiveIds.includes(d.id),
+  );
+  const baseEditions = editionPresets.filter((o) =>
+    o.grants.some((g) => g.entitlementId === game.baseEntitlementId),
+  );
+  const addonPacks = editionPresets.filter(
+    (o) =>
+      !baseEditions.includes(o) &&
+      !(
+        o.editionTier === 'upgrade' &&
+        baseEditions.some(
+          (full) =>
+            full.grants.length === o.grants.length + 1 &&
+            o.grants.every((g) => full.grants.some((f) => f.entitlementId === g.entitlementId)),
+        )
+      ),
+  );
+  const activeEdition = selectedEdition(baseEditions, selection, ownership.effectiveIds);
+  const goalNote =
+    scope && selection.goal === 'story' && targetIds.length === 1
+      ? scope.modes?.includes('战役')
+        ? '本作战役随本体提供，其他代的战役需单独购买。'
+        : '商店未单列可核实的剧情扩展，此目标只计算本体。'
+      : scope && selection.goal === 'playable' && game.entitlements.some((d) => d.isPlayableComponent)
+        ? '同一角色只补一次。组合包独有外观与单独授权另算。'
+        : null;
+  const expired =
+    scope &&
+    game.offers.length > 0 &&
+    game.offers.every((o) => Date.parse(o.prices[region]?.validUntil ?? '') <= Date.now());
   const heroStepLabel = !primary
     ? '价格未知'
     : report.alreadySatisfied
@@ -335,7 +432,7 @@ export function GamePage({
             </div>
           )}
 
-          {game.catalogMode === 'dynamic' && (
+          {game.catalogMode === 'dynamic' && !scope && (
             <div
               className={`notice-bar trial-banner${isPartialTrust ? ' notice-warn' : ''}`}
               role="status"
@@ -343,11 +440,11 @@ export function GamePage({
             >
               <span className="caption-sm">
                 {isPartialTrust
-                  ? '数据不完整 · 含未知权益'
+                  ? '数据不完整'
                   : game.dataTrust === 'estimated'
-                    ? '实时解析 · 含估算价'
-                    : '实时解析 · 仅供参考'}
-                （{dynamicCacheLabel || '实时解析'}）
+                    ? '含个性化估价'
+                    : '商店资料 · 仅供参考'}
+                {dynamicCacheLabel === '已复用缓存' ? ' · 最近查询' : ''}
                 {game.hasDemo ? ' · 已排除免费试玩版' : ''}
                 {dlcBatchStatus
                   ? dlcBatchStatus.failed
@@ -357,7 +454,7 @@ export function GamePage({
                       : ` · 正在补全 DLC ${dlcBatchStatus.loaded}/${dlcBatchStatus.total}…`
                   : ''}
                 {!dlcBatchStatus && !game.unresolvedDlcIds?.length && game.totalDlcCount && game.totalDlcCount > 0
-                  ? ` · 已加载全部 ${game.totalDlcCount} 项 DLC`
+                  ? ` · 已加载全部 ${game.totalDlcCount} 项已知 DLC`
                   : ''}
               </span>
               {(dlcBatchStatus?.failed || (dlcBatchStatus && !dlcBatchStatus.loading && (dlcBatchStatus.unresolved ?? 0) > 0)) && (
@@ -368,6 +465,17 @@ export function GamePage({
             </div>
           )}
 
+          {scope?.launcherId&&<button type="button" className="catalog-link" onClick={()=>onNavigate('/game/'+scope.launcherId+'/')}>← 切换作品</button>}
+          {(scope?.retryAt||expired)&&<div className="notice-bar notice-warn" role="status">
+            {expired?'报价已过期，请重新查询。':'部分商品暂未核实，已排除有疑问的报价。请稍后重试。'}
+            <button type="button" className="btn btn-primary btn-compact" onClick={onRefresh}>重新查询</button>
+          </div>}
+          {priceRefreshFailed && (
+            <div className="notice-bar notice-warn" role="status">
+              暂未刷新价格，仅显示仍在有效期内的报价。
+              <button type="button" className="btn btn-primary btn-compact" onClick={onRefresh}>重试</button>
+            </div>
+          )}
           <div className="game-hero-grid">
             {/* Left column: Title + instant inline ownership & goal toggles */}
             <div className="game-hero-controls">
@@ -377,36 +485,51 @@ export function GamePage({
                 </h1>
                 <div className="summary-bar" style={{ marginTop: '6px' }}>
                   <span className="tag tag-blue">{regionMeta.label}</span>
-                  {game.catalogMode === 'dynamic' && <span className="tag tag-soft">实时解析</span>}
-                  <span>{game.nameEn}</span>
+                  {scope?.modes?.length?<span>{scope.modes.join(' · ')} · {scope.requiresLauncher?'需统一启动器':'独立安装'}</span>:null}
+                  {scope&&<a className="catalog-link" href="#store-catalog">查看版本与 DLC 清单 ↓</a>}
+                  {game.nameEn !== game.nameZh && <span>{game.nameEn}</span>}
                 </div>
               </div>
 
               <div className="hero-toggle-block">
                 <div className="caption-sm" style={{ color: 'var(--color-on-dark-mute)', marginBottom: '6px' }}>
-                  你已拥有
+                  {scope?'已购状态':'你已拥有'}{scope&&<strong className="owned-summary" aria-live="polite">{hasBase?'已拥有本体':'未选择本体'} · 已选 {ownedDlc.length} 项附加内容</strong>}
                 </div>
                 <div className="chip-group" role="group" aria-label="选择已拥有版本">
                   <button
                     type="button"
                     className="filter-pill"
-                    aria-pressed={ownership.directIds.length === 0}
+                    aria-pressed={selection.ownedIds.length === 0}
                     onClick={() => applyPreset(null)}
                   >
-                    未购买
+                    {shared.size?'本作未购':'未购买'}
                   </button>
-                  {editionPresets.map((preset) => (
+                  {(scope?baseEditions:editionPresets).map((preset) => (
                     <button
                       key={preset.id}
                       type="button"
                       className="filter-pill"
-                      aria-pressed={selection.presetEditionId === preset.id}
+                      data-preset={preset.id}
+                      aria-pressed={scope?activeEdition?.id===preset.id:selection.presetEditionId === preset.id}
                       onClick={() => applyPreset(preset.id)}
                     >
                       {shortPresetLabel(preset.id, preset.nameZh, preset.editionTier)}
                     </button>
                   ))}
                 </div>
+                {shared.size>0&&<p className="caption-md">已从其他作品同步 {shared.size} 项共用 DLC，可在清单中查看来源。</p>}
+                {scope&&addonPacks.length>0&&<div className="extra-presets">
+                  <p className="caption-sm">已购季票、升级包或附加套装（可多选，不含本体）</p>
+                  <div className="chip-group" role="group" aria-label="已购季票或升级包">
+                    {addonPacks.map(preset=><button key={preset.id} className="filter-pill" type="button" data-preset={preset.id}
+                      aria-pressed={!!selection.packSelections?.[preset.id]&&preset.grants.every(g=>ownership.effectiveIds.includes(g.entitlementId))}
+                      disabled={preset.grants.every(g=>ownership.effectiveIds.includes(g.entitlementId))&&!selection.packSelections?.[preset.id]}
+                      onClick={()=>applyPreset(preset.id)}>
+                      {shortPresetLabel(preset.id,preset.nameZh,preset.editionTier)}
+                      {preset.grants.every(g=>ownership.effectiveIds.includes(g.entitlementId))&&!selection.packSelections?.[preset.id]?' · 已含':''}
+                    </button>)}
+                  </div>
+                </div>}
               </div>
 
               <div className="hero-toggle-block">
@@ -419,6 +542,7 @@ export function GamePage({
                       key={g.id}
                       type="button"
                       className="filter-pill"
+                      data-goal={g.id}
                       aria-pressed={selection.goal === g.id}
                       onClick={() => setGoal(g.id)}
                     >
@@ -428,6 +552,7 @@ export function GamePage({
                 </div>
               </div>
 
+              {goalNote&&<p className="caption-md goal-note">{goalNote}</p>}
               {/* Compact hero cover preview on desktop */}
               <div className="hero-visual game-hero-thumb">
                 <div className="hero-visual-media">
@@ -444,7 +569,7 @@ export function GamePage({
             </div>
 
             {/* Right column (immediately below toggles on mobile): Instant Verdict */}
-            <aside className="primary-verdict-card" aria-live="polite" aria-label="推荐购买结论">
+            <aside className="primary-verdict-card" data-game={game.appId} data-goal={selection.goal} aria-live="polite" aria-label="推荐购买结论">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
                 <span className={`tag ${(isIncompleteView && !report.alreadySatisfied) || (primary && !primary.exhaustive) ? 'tag-warn' : 'tag-blue'}`}>
                   {report.alreadySatisfied
@@ -455,13 +580,13 @@ export function GamePage({
                       ? '免费领取'
                       : primary
                         ? !primary.exhaustive
-                          ? '未穷尽参考'
+                          ? '参考方案'
                           : isIncompleteView
-                            ? '已知参考'
+                            ? '参考方案'
                             : primary.usesEstimatedPrice
                               ? '估算方案'
                               : '推荐方案'
-                        : '价格未知'}
+                        : scope?'暂不能补齐':'价格未知'}
                 </span>
                 <span className="caption-sm" style={{ color: 'var(--color-mute-dark)' }}>
                   {primary?.dataTimestamp
@@ -480,7 +605,7 @@ export function GamePage({
                   </div>
                   <p className="caption-md" style={{ margin: 0, color: 'var(--color-body-dark)' }}>
                     {isIncompleteView
-                      ? `已知内容已覆盖「${currentGoalMeta.label}」，但存在未核实版本或未知权益，不能视为已覆盖全部内容。`
+                      ? scope?'已覆盖本次可核实的目标，请核对下方清单。':`已知内容已覆盖「${currentGoalMeta.label}」，但存在未核实版本或未知权益，不能视为已覆盖全部内容。`
                       : `当前已购内容已覆盖「${currentGoalMeta.label}」。`}
                   </p>
                 </>
@@ -494,11 +619,20 @@ export function GamePage({
                       {report.onlyFreeMissing
                         ? formatMoney(0, primary.currency)
                         : primaryAlt && primaryAlt.diffFromPrimaryMinor > 0
-                          ? `省 ${formatMoney(primaryAlt.diffFromPrimaryMinor, primary.currency)}`
-                          : heroStepLabel}
+                          ? `比备选省 ${formatMoney(primaryAlt.diffFromPrimaryMinor, primary.currency)}`
+                          : '还需支付'}
                     </span>
                   </div>
 
+                  {primaryAlt && primaryAlt.diffFromPrimaryMinor>0 && (
+                    <p className="caption-sm" style={{ margin: 0, color: 'var(--color-body-dark)' }}>
+                      {primaryAlt.offers.length>1?'分开买':'备选'}{primaryAlt.usesEstimatedPrice?'约':''}
+                      {formatMoney(primaryAlt.totalMinor,primary.currency)}
+                      {primaryAlt.offers.length>1 && primaryAlt.offers.length<=3
+                        ? '（'+primaryAlt.offers.map(o=>formatMoney(o.priceMinor,o.currency)).join(' + ')+'）'
+                        : ''}
+                    </p>
+                  )}
                   {refCny && (
                     <p className="caption-sm" style={{ margin: 0, color: 'var(--color-mute-dark)' }}>
                       参考折合人民币约 {formatMoney(refCny.cnyMinor, 'CNY')}（{refCny.source} · {refCny.date}，原币结算以 Steam 为准）
@@ -513,17 +647,17 @@ export function GamePage({
 
                   <p className="caption-sm" style={{ margin: 0, color: 'var(--color-body-dark)' }}>
                     {heroStepLabel}
-                    {primary.isOptimalLabel && !report.onlyFreeMissing ? ` · ${primary.isOptimalLabel}` : ''}
+                    {!scope&&primary.exhaustive && !priceRefreshFailed && primary.isOptimalLabel && !report.onlyFreeMissing ? ` · ${primary.isOptimalLabel}` : ''}
                   </p>
 
                   <ul className="verdict-items">
-                    {primary.offers.map((info) => {
+                    {primary.offers.slice(0,scope?3:primary.offers.length).map((info) => {
                       const tierLbl = getEditionTierLabel(info.offer.editionTier);
                       return (
                         <li key={info.offer.id} className="verdict-item">
                           <span style={{ color: 'var(--color-on-dark)' }}>
                             {info.offer.nameZh}
-                            {tierLbl ? ` · ${tierLbl}` : ''}
+                            {tierLbl && !scope && ['partial','upgrade','demo'].includes(info.offer.editionTier??'') ? ` · ${tierLbl}` : ''}
                             {info.offer.contentsIncomplete ? '（内容待核实）' : ''}
                             {info.isManual ? '（手动报价）' : ''}
                           </span>
@@ -534,7 +668,7 @@ export function GamePage({
                       );
                     })}
                   </ul>
-
+                  {scope&&primary.offers.length>3&&<span className="caption-md">另有 {primary.offers.length-3} 项，见下方购买步骤。</span>}
                   <div className="verdict-actions">
                     {isMultiStep ? (
                       <a href="#plans-section" className="btn btn-primary">
@@ -555,10 +689,11 @@ export function GamePage({
               ) : (
                 <>
                   <div className="verdict-price-row">
-                    <span className="verdict-total">价格未知</span>
+                    <span className="verdict-total">{scope?'暂不能补齐':'价格未知'}</span>
                   </div>
                   <p className="caption-md" style={{ margin: 0, color: 'var(--color-body-dark)' }}>
-                    缺少未过期的 {regionMeta.label} 报价（未按 0 元计算），可前往 Steam 核实或下方手填。
+                    {scope?expired?'价格已过期，请重新查询。':report.warnings.some(w=>w.reason==='blocked_together')?'已拥有部分内容，Steam 限制再次购买此套装。请查看可单买项目。':'暂未找到满足购买条件、覆盖全部目标的有效报价。可在清单中核对单品或调整目标。':
+                      <>缺少未过期的 {regionMeta.label} 报价（未按 0 元计算），可前往 Steam 核实或下方手填。</>}
                   </p>
                   <div className="verdict-actions">
                     <a
@@ -573,9 +708,10 @@ export function GamePage({
                 </>
               )}
 
+              {scope&&primary&&primary.duplicateIds.length>0&&<div className="notice-bar caption-sm">固定价套装含部分已购内容，Steam 不会按已购数量抵扣。已按整个套装的价格计算一次。</div>}
               {primary && !primary.exhaustive && (
                 <div className="notice-bar notice-warn caption-sm">
-                  最优性未经证明（达到计算上限）：当前结果仅为已验证可行方案，请勿视为最终低价保证。
+                  最优性未经证明（达到计算上限）。当前方案可行，可能还有更便宜的买法。
                 </div>
               )}
               {isIncompleteView && primary && (
@@ -585,7 +721,7 @@ export function GamePage({
                     : '部分候选商品缺价或促销已结束，已排除出当前比较，仅供参考。'}
                 </div>
               )}
-              {primary?.usesEstimatedPrice && (
+              {primary?.offers.some(o=>o.isCompleteQuote) && (
                 <div className="notice-bar caption-sm" style={{ color: 'var(--color-body-dark)' }}>
                   含「集齐一套」个性化捆绑包，实际金额随 Steam 账号库存变动，当前仅为估算价。
                 </div>
@@ -595,13 +731,18 @@ export function GamePage({
         </div>
       </section>
 
+      {scope&&<LargeCatalog game={game} region={region} ownership={ownership} shared={shared} onNavigate={onNavigate} onToggle={toggleOwned} onRefresh={onRefresh}
+        onTarget={ids=>{
+           onUpdateSelection({...selection,goal:'custom',customTargetIds:ids,updatedAt:new Date().toISOString()});
+           document.getElementById('game-title')?.scrollIntoView({block:'start'});
+        }}/>}
       {/* Band 2: White — Detailed ownership checklist (collapsed by default) & custom goal & share */}
       <section className="band-light" style={{ paddingBlock: '48px' }} aria-labelledby="detail-config-heading">
         <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
             <div>
               <h2 id="detail-config-heading" className="heading-xl">
-                精细勾选与目标说明
+                已购内容与购买目标
               </h2>
               <p className="caption-md body-mute-light" style={{ margin: '4px 0 0' }}>
                 {currentGoalMeta.desc}
@@ -618,7 +759,7 @@ export function GamePage({
 
           <details className="details-panel" open={dlcConfirmSummary.isBaseImported && dlcConfirmSummary.unknownCount > 0 ? true : undefined}>
             <summary>
-              逐项勾选已购内容（已选 {ownership.directIds.length} 项{ownership.effectiveIds.length > ownership.directIds.length ? `，含展开共覆盖 ${ownership.effectiveIds.length} 项` : ''}{dlcConfirmSummary.isBaseImported && dlcConfirmSummary.unknownCount > 0 ? ` · ${dlcConfirmSummary.unknownCount} 项 DLC 未知待确认` : ''}）
+              逐项勾选已购内容（已选 {ownership.directIds.length} 项{!scope&&ownership.effectiveIds.length > ownership.directIds.length ? `，含展开共覆盖 ${ownership.effectiveIds.length} 项` : ''}{dlcConfirmSummary.isBaseImported && dlcConfirmSummary.unknownCount > 0 ? ` · ${dlcConfirmSummary.unknownCount} 项 DLC 未知待确认` : ''}）
             </summary>
             {dlcConfirmSummary.isBaseImported && dlcConfirmSummary.unknownCount > 0 && (
               <div className="notice-bar notice-warn caption-sm" style={{ marginTop: '12px' }}>
@@ -643,14 +784,15 @@ export function GamePage({
                 return (
                   <label key={ent.id} className="check-row" style={{ flexWrap: 'wrap' }}>
                     <input
-                      type="checkbox"
+                      type="checkbox" data-owned-id={ent.id}
                       checked={isDirect || isDerived}
-                      disabled={isDerived}
+                      disabled={isDerived||shared.has(ent.id)}
                       onChange={() => toggleOwned(ent.id)}
                     />
                     <span className="check-row-body">
                       <span className="check-row-title">
                         {ent.nameZh}{' '}
+                        {shared.has(ent.id)&&<span className="tag tag-soft">其他作品已购</span>}
                         {isDerived && (
                           <span className="tag tag-soft" style={{ marginLeft: '6px' }}>
                             {parentLabel}
@@ -673,7 +815,7 @@ export function GamePage({
                         {ent.shortDesc ? ` · ${ent.shortDesc}` : ''}
                       </span>
                     </span>
-                    {isConfirmableDlc && !isDerived && onSetDlcStatus && (
+                    {isConfirmableDlc && !isDerived && !shared.has(ent.id) && onSetDlcStatus && (
                       <span
                         className="dlc-confirm-btns"
                         onClick={(e) => e.preventDefault()}
@@ -864,7 +1006,7 @@ export function GamePage({
       {/* Band 4: White — Comparison matrix + collapsed 数据依据 */}
       <section className="band-light" style={{ paddingBlock: '48px' }}>
         <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
-          <ComparisonTable key={game.appId} game={game} region={region} directOwnedIds={selection.ownedIds} />
+          <ComparisonTable key={game.appId} game={game} region={region} directOwnedIds={directIds} />
 
           <PriceHistorySection game={game} region={region} />
 
@@ -907,8 +1049,8 @@ export function GamePage({
         <ManualQuoteModal
           offer={manualOffer}
           region={region}
-          existingMinor={manualQuotes[`${region}:${manualOffer.id}`]?.priceMinor}
-          onSave={onSaveManualQuote}
+          existingMinor={quoteMatches?previousQuote?.priceMinor:undefined}
+          onSave={(id,n)=>onSaveManualQuote(id,n,boundMissing)}
           onClose={() => setManualOfferId(null)}
         />
       )}
